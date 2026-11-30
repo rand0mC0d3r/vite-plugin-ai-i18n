@@ -9,6 +9,13 @@ export default defineConfig(({ mode }) => {
   // Reads provider keys from the repo-root .env.local (git-ignored) as well as the process environment.
   const env = { ...loadEnv(mode, fileURLToPath(new URL("..", import.meta.url)), ""), ...process.env };
 
+  // Each helper takes the variable prefix, so `"ANTHROPIC"` reads `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL`.
+  const hostedFromEnv = (service: HostedService, prefix: string) =>
+    hosted(service, env[`${prefix}_API_KEY`], env[`${prefix}_MODEL`]);
+
+  const localFromEnv = (service: LocalService, prefix: string) =>
+    local(service, env[`${prefix}_MODEL`], env[`${prefix}_BASE_URL`]);
+
   return {
     resolve: {
       alias: [
@@ -28,39 +35,35 @@ export default defineConfig(({ mode }) => {
         debug: true,
         provider: {
           // Set PRIMARY_PROVIDER to a configured name to choose the first provider tried. Otherwise the order below applies.
-          primary: env.PRIMARY_PROVIDER === "" ? undefined : env.PRIMARY_PROVIDER,
+          primary: env["PRIMARY_PROVIDER"] === "" ? undefined : env["PRIMARY_PROVIDER"],
 
           // Hosted providers
-          anthropic: hosted(HostedService.Anthropic, env.ANTHROPIC_API_KEY, env.ANTHROPIC_MODEL),
-          cerebras: hosted(HostedService.Cerebras, env.CEREBRAS_API_KEY, env.CEREBRAS_MODEL),
-          deepinfra: hosted(HostedService.DeepInfra, env.DEEPINFRA_API_KEY, env.DEEPINFRA_MODEL),
-          deepseek: hosted(HostedService.DeepSeek, env.DEEPSEEK_API_KEY, env.DEEPSEEK_MODEL),
-          fireworks: hosted(HostedService.Fireworks, env.FIREWORKS_API_KEY, env.FIREWORKS_MODEL),
-          gemini: hosted(HostedService.Gemini, env.GEMINI_API_KEY, env.GEMINI_MODEL),
-          groq: hosted(HostedService.Groq, env.GROQ_API_KEY, env.GROQ_MODEL),
-          huggingface: hosted(HostedService.HuggingFace, env.HUGGINGFACE_API_KEY, env.HUGGINGFACE_MODEL),
-          mistral: hosted(HostedService.Mistral, env.MISTRAL_API_KEY, env.MISTRAL_MODEL),
-          moonshot: hosted(HostedService.Moonshot, env.MOONSHOT_API_KEY, env.MOONSHOT_MODEL),
-          openai: hosted(HostedService.OpenAI, env.OPENAI_API_KEY, env.OPENAI_MODEL),
-          openrouter: hosted(HostedService.OpenRouter, env.OPENROUTER_API_KEY, env.OPENROUTER_MODEL),
-          perplexity: hosted(HostedService.Perplexity, env.PERPLEXITY_API_KEY, env.PERPLEXITY_MODEL),
-          sambanova: hosted(HostedService.SambaNova, env.SAMBANOVA_API_KEY, env.SAMBANOVA_MODEL),
-          together: hosted(HostedService.Together, env.TOGETHER_API_KEY, env.TOGETHER_MODEL),
-          xai: hosted(HostedService.XAI, env.XAI_API_KEY, env.XAI_MODEL),
+          anthropic: hostedFromEnv(HostedService.Anthropic, "ANTHROPIC"),
+          cerebras: hostedFromEnv(HostedService.Cerebras, "CEREBRAS"),
+          deepinfra: hostedFromEnv(HostedService.DeepInfra, "DEEPINFRA"),
+          deepseek: hostedFromEnv(HostedService.DeepSeek, "DEEPSEEK"),
+          fireworks: hostedFromEnv(HostedService.Fireworks, "FIREWORKS"),
+          gemini: hostedFromEnv(HostedService.Gemini, "GEMINI"),
+          groq: hostedFromEnv(HostedService.Groq, "GROQ"),
+          huggingface: hostedFromEnv(HostedService.HuggingFace, "HUGGINGFACE"),
+          mistral: hostedFromEnv(HostedService.Mistral, "MISTRAL"),
+          moonshot: hostedFromEnv(HostedService.Moonshot, "MOONSHOT"),
+          openai: hostedFromEnv(HostedService.OpenAI, "OPENAI"),
+          openrouter: hostedFromEnv(HostedService.OpenRouter, "OPENROUTER"),
+          perplexity: hostedFromEnv(HostedService.Perplexity, "PERPLEXITY"),
+          sambanova: hostedFromEnv(HostedService.SambaNova, "SAMBANOVA"),
+          together: hostedFromEnv(HostedService.Together, "TOGETHER"),
+          xai: hostedFromEnv(HostedService.XAI, "XAI"),
 
           // LocalAI and llama.cpp both default to port 8080; set the base URL of whichever one you run.
-          llamacpp: local(LocalService.LlamaCpp, env.LLAMACPP_MODEL, env.LLAMACPP_BASE_URL),
-          lmstudio: local(LocalService.LMStudio, env.LMSTUDIO_MODEL, env.LMSTUDIO_BASE_URL),
-          localai: local(LocalService.LocalAI, env.LOCALAI_MODEL, env.LOCALAI_BASE_URL),
-          ollama: local(LocalService.Ollama, env.OLLAMA_MODEL, env.OLLAMA_BASE_URL),
-          vllm: local(LocalService.VLLM, env.VLLM_MODEL, env.VLLM_BASE_URL),
+          llamacpp: localFromEnv(LocalService.LlamaCpp, "LLAMACPP"),
+          lmstudio: localFromEnv(LocalService.LMStudio, "LMSTUDIO"),
+          localai: localFromEnv(LocalService.LocalAI, "LOCALAI"),
+          ollama: localFromEnv(LocalService.Ollama, "OLLAMA"),
+          vllm: localFromEnv(LocalService.VLLM, "VLLM"),
 
           // Docker-based local model runner
-          dockermodelrunner: local(
-            LocalService.DockerModelRunner,
-            env.DOCKERMODELRUNNER_MODEL,
-            env.DOCKERMODELRUNNER_BASE_URL,
-          ),
+          dockermodelrunner: localFromEnv(LocalService.DockerModelRunner, "DOCKERMODELRUNNER"),
         },
       }),
       react(),
