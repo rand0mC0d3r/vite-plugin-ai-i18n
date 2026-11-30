@@ -493,7 +493,7 @@ Only `"Shared with your team"` is translated. `"Private"` is not wrapped in `t()
 `t()` is recognised only when it is imported from `virtual:autoi18n`, so calls to other libraries' `t()` functions are left alone. A call is extracted when its first argument is a string literal, with an optional second argument of values. Variables, template literals and spread values are not translated, and at runtime `t(source, values)` formats its source with the values and otherwise returns it unchanged.
 
 > [!NOTE]
-> In runtime delivery, the lookup runs when the expression is evaluated. Keep `t()` calls inside a component or function, not at module level, so the active locale is known at render time.
+> In runtime delivery, the lookup runs when the expression is evaluated. A `t()` call at module level runs at import time, so it needs the [module-level translations](#module-level-translations) setup to follow the locale.
 
 ### Writing your own provider
 
@@ -550,6 +550,15 @@ setLocale(resolveSupported(navigator.languages)); // call before first render
 - `createLocaleLoader` and `resolveLocale` are available from the `vite-plugin-ai-auto-i18n/runtime` subpath, not the main entry.
 - `subscribe(listener)` returns an unsubscribe function.
 - `getVersion()` changes whenever the locale or the catalogues change, so `useSyncExternalStore(subscribe, getVersion, getVersion)` re-renders components that read `t()` during render.
+
+### Module-level translations
+
+A `t()` call outside any function, for example `const title = t("Documents");` at the top of a file, runs while the module is imported, before anything can call `setLocale()`. When the build contains such calls, the plugin changes how the locale is chosen:
+
+- The locale is stored in `localStorage` under `autoi18n:locale`. On startup, the stored locale is applied if it is in `locales`, otherwise `resolveSupported(navigator.languages)` is used. This happens before any module is evaluated, using top-level await.
+- `setLocale(code)` saves the choice and reloads the page, so module-level calls are re-evaluated in the new locale.
+- Do not call `setLocale(...)` at startup. It would overwrite the saved choice on every load. Let the plugin choose the starting locale, and call `setLocale()` only from a language switcher.
+- Top-level await must be supported by your build target. Apps without module-level calls keep the behaviour above.
 - Components wrapped in `memo` must subscribe themselves, or they keep the old text until their props change.
 - Add a type declaration for `virtual:autoi18n` (see [example/src/autoi18n-virtual.d.ts](/home/bogdan/git/vite-plugin-ai-i18n/example/src/autoi18n-virtual.d.ts)). The example app uses this mode with a locale switcher.
 

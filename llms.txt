@@ -66,6 +66,7 @@ useSyncExternalStore(subscribe, getVersion, getVersion);
 
 - `locales`: the codes this build ships. `getLocale()`: current code. `subscribe(fn)`: returns an unsubscribe function. `getVersion()`: changes on any locale or catalogue change.
 - `setLocale(code)` is async and loads the catalogue for that code.
+- If the build has module-level `t()` calls (outside any function), the locale is stored in `localStorage` (`autoi18n:locale`) and applied before any module runs (top-level await). `setLocale(code)` then saves the choice and reloads the page. Do not call `setLocale` at startup in that case, because it overwrites the saved choice. The build target must support top-level await.
 - Memoized components (`memo`) must subscribe themselves, or they keep old text until their props change.
 - Add a type declaration for `virtual:autoi18n` in a `.d.ts` file if TypeScript reports it missing. The example app has one at `example/src/autoi18n-virtual.d.ts`.
 - `createLocaleLoader` and `resolveLocale` are exported from the `vite-plugin-ai-auto-i18n/runtime` subpath, not the main entry.

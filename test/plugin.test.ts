@@ -23,6 +23,7 @@ interface Ctx {
 interface FakeServer {
   watcher: { on: (event: string, handler: (file: string) => void) => void };
   ws: { send: ReturnType<typeof vi.fn> };
+  moduleGraph: { getModuleById: ReturnType<typeof vi.fn>; invalidateModule: ReturnType<typeof vi.fn> };
   handlers: Record<string, (file: string) => void>;
 }
 
@@ -120,6 +121,18 @@ describe("autoI18n plugin", () => {
     const result = await hooks.transform.call(ctx, SOURCE, srcFile());
     expect(result?.code).toContain(`from "${RUNTIME_MODULE}"`);
     expect(result?.code).toContain('__autoI18nT("');
+  });
+
+  it("persists the locale and reloads on switch only when module-scope messages exist in runtime delivery", async () => {
+    await writeFile(srcFile(), `${IMPORT}const title = t("Save");\nexport const App = () => title;\n`);
+    const hooks = start({ locales: ["en", "de"], provider: fakeProvider(), delivery: "runtime" });
+    await hooks.buildStart.call(context());
+    expect(hooks.load(`\0${RUNTIME_MODULE}`)).toContain("location.reload()");
+
+    await writeFile(srcFile(), SOURCE);
+    const componentOnly = start({ locales: ["en", "de"], provider: fakeProvider(), delivery: "runtime" });
+    await componentOnly.buildStart.call(context());
+    expect(componentOnly.load(`\0${RUNTIME_MODULE}`)).not.toContain("location.reload()");
   });
 
   it("returns null from transform for files that are not indexed", async () => {
@@ -331,6 +344,7 @@ describe("autoI18n plugin", () => {
           },
         },
         ws: { send: vi.fn() },
+        moduleGraph: { getModuleById: vi.fn(() => ({ id: "runtime" })), invalidateModule: vi.fn() },
       };
     }
 
@@ -431,6 +445,46 @@ describe("autoI18n plugin", () => {
       await hooks.handleHotUpdate({ file: srcFile() });
       expect(logger.error).toHaveBeenCalledWith(expect.stringMatching(/re-translation failed: offline/));
       expect(dev.ws.send).not.toHaveBeenCalled();
+    });
+
+    it("drops the cached runtime module and reloads when a module-scope message appears while serving", async () => {
+      await writeFile(srcFile(), SOURCE);
+      const hooks = start({ locales: ["en", "de"], provider: fakeProvider(), delivery: "runtime" }, "serve");
+      await hooks.buildStart.call(context());
+      hooks.load(`\0${RUNTIME_MODULE}`);
+      const dev = server();
+      hooks.configureServer(dev);
+      await writeFile(srcFile(), `${IMPORT}const title = t("Save");\nexport const App = () => title;\n`);
+      await hooks.handleHotUpdate({ file: srcFile() });
+      expect(dev.moduleGraph.invalidateModule).toHaveBeenCalledWith({ id: "runtime" });
+      expect(dev.ws.send).toHaveBeenCalledWith({ type: "full-reload" });
+    });
+
+    it("reloads even when Vite has not cached the runtime module yet", async () => {
+      await writeFile(srcFile(), SOURCE);
+      const hooks = start({ locales: ["en", "de"], provider: fakeProvider(), delivery: "runtime" }, "serve");
+      await hooks.buildStart.call(context());
+      hooks.load(`\0${RUNTIME_MODULE}`);
+      const dev = server();
+      dev.moduleGraph.getModuleById.mockReturnValue(undefined);
+      hooks.configureServer(dev);
+      await writeFile(srcFile(), `${IMPORT}const title = t("Save");\nexport const App = () => title;\n`);
+      await hooks.handleHotUpdate({ file: srcFile() });
+      expect(dev.moduleGraph.invalidateModule).not.toHaveBeenCalled();
+      expect(dev.ws.send).toHaveBeenCalledWith({ type: "full-reload" });
+    });
+
+    it("does not reload when the module-scope messages are unchanged", async () => {
+      await writeFile(srcFile(), SOURCE);
+      const hooks = start({ locales: ["en", "de"], provider: fakeProvider(), delivery: "runtime" }, "serve");
+      await hooks.buildStart.call(context());
+      hooks.load(`\0${RUNTIME_MODULE}`);
+      const dev = server();
+      hooks.configureServer(dev);
+      await writeFile(srcFile(), SOURCE.replace("Save the file", "Save the note"));
+      await hooks.handleHotUpdate({ file: srcFile() });
+      expect(dev.moduleGraph.invalidateModule).not.toHaveBeenCalled();
+      expect(dev.ws.send).not.toHaveBeenCalledWith({ type: "full-reload" });
     });
   });
 });

@@ -53,7 +53,7 @@ describe("generated setLocale", () => {
     await rm(dir, { recursive: true, force: true });
   });
 
-  async function load(catalogs: Record<string, string | null>): Promise<RuntimeModule> {
+  async function load(catalogs: Record<string, string | null>, persist = false): Promise<RuntimeModule> {
     const files: Record<string, string> = {};
     for (const [locale, body] of Object.entries(catalogs)) {
       if (body === null) {
@@ -64,7 +64,7 @@ describe("generated setLocale", () => {
       await writeFile(file, `export default { messages: ${body} };\n`);
       files[locale] = pathToFileURL(file).href;
     }
-    const code = createRuntimeModule(files, "en");
+    const code = createRuntimeModule(files, "en", persist);
     const moduleFile = path.join(dir, `runtime-${Math.random().toString(36).slice(2)}.mjs`);
     await writeFile(moduleFile, code);
     return import(pathToFileURL(moduleFile).href) as Promise<RuntimeModule>;
@@ -123,5 +123,86 @@ describe("generated setLocale", () => {
     expect(runtime.lookup("a", "Save")).toBe("Save");
     expect(warn).toHaveBeenCalled();
     expect(error).toHaveBeenCalled();
+  });
+
+  describe("with module-scope messages", () => {
+    const catalogs = { en: `{ a: "Save" }`, de: `{ a: "Speichern" }`, fr: `{ a: "Enregistrer" }` };
+    const KEY = "autoi18n:locale";
+
+    function storage(initial: Record<string, string> = {}) {
+      const values = new Map(Object.entries(initial));
+      return {
+        getItem: vi.fn((key: string) => values.get(key) ?? null),
+        setItem: vi.fn((key: string, value: string) => {
+          values.set(key, value);
+        }),
+      };
+    }
+
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("loads the stored locale before the module finishes, so module-scope lookups see it", async () => {
+      vi.stubGlobal("localStorage", storage({ [KEY]: "de" }));
+      vi.stubGlobal("navigator", { languages: ["en-US"] });
+      const runtime = await load(catalogs, true);
+      expect(runtime.getLocale()).toBe("de");
+      expect(runtime.lookup("a", "Save")).toBe("Speichern");
+    });
+
+    it("uses the browser language when the stored locale is not configured or storage is unavailable", async () => {
+      vi.stubGlobal("localStorage", storage({ [KEY]: "xx" }));
+      vi.stubGlobal("navigator", { languages: ["fr-CH"] });
+      expect((await load(catalogs, true)).getLocale()).toBe("fr");
+
+      vi.stubGlobal("localStorage", {
+        getItem: () => {
+          throw new Error("blocked");
+        },
+      });
+      expect((await load(catalogs, true)).getLocale()).toBe("fr");
+    });
+
+    it("stores the chosen locale and reloads the page instead of switching in memory", async () => {
+      const store = storage();
+      const reload = vi.fn();
+      vi.stubGlobal("localStorage", store);
+      vi.stubGlobal("location", { reload });
+      vi.stubGlobal("navigator", { languages: ["en-US"] });
+      const runtime = await load(catalogs, true);
+      await runtime.setLocale("de");
+      expect(store.setItem).toHaveBeenCalledWith(KEY, "de");
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(runtime.getLocale()).toBe("en");
+    });
+
+    it("does not store or reload when the locale is already active", async () => {
+      const store = storage();
+      const reload = vi.fn();
+      vi.stubGlobal("localStorage", store);
+      vi.stubGlobal("location", { reload });
+      vi.stubGlobal("navigator", { languages: ["en-US"] });
+      const runtime = await load(catalogs, true);
+      await runtime.setLocale("en");
+      expect(store.setItem).not.toHaveBeenCalled();
+      expect(reload).not.toHaveBeenCalled();
+    });
+
+    it("switches in memory when the choice cannot be saved", async () => {
+      vi.spyOn(console, "warn").mockImplementation(() => undefined);
+      const reload = vi.fn();
+      vi.stubGlobal("localStorage", {
+        getItem: () => null,
+        setItem: () => {
+          throw new Error("quota");
+        },
+      });
+      vi.stubGlobal("location", { reload });
+      vi.stubGlobal("navigator", { languages: ["en-US"] });
+      const runtime = await load(catalogs, true);
+      await runtime.setLocale("de");
+      expect(reload).not.toHaveBeenCalled();
+      expect(runtime.getLocale()).toBe("de");
+      expect(runtime.lookup("a", "Save")).toBe("Speichern");
+    });
   });
 });

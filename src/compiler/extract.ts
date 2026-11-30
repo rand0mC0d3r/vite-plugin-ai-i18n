@@ -7,6 +7,8 @@ import { RUNTIME_MODULE } from "./transform.js";
 // `t("...")` and `tt("...", values)` imported from the runtime module mark strings for translation.
 const TRANSLATE_FN = "t";
 const AUTO_PLURAL_FN = "tt";
+/** `component` value for calls outside any function, which run once when the module is imported. */
+export const MODULE_SCOPE = "<module>";
 
 const hasLetter = (text: string): boolean => /[A-Za-z]/.test(text);
 
@@ -57,7 +59,7 @@ const isFunction = (node: Node, parent: Node | undefined): boolean => {
 function componentName(ancestors: Node[]): string {
   let index = ancestors.length - 1;
   while (index >= 0 && !isFunction(ancestors[index], ancestors[index - 1])) index--;
-  if (index < 0) return "<module>";
+  if (index < 0) return MODULE_SCOPE;
   const fn = ancestors[index];
   const parent = index > 0 ? ancestors[index - 1] : undefined;
   if (parent?.type === "VariableDeclarator" && parent.id.type === "Identifier") return parent.id.name;

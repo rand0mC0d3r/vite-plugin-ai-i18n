@@ -4,6 +4,8 @@ import { t, tt } from "virtual:autoi18n";
 
 type SelectOptions = Record<string, string>;
 
+const title = t("Welcome back, {firstName} {lastName}", { firstName: "John", lastName: "Doe" });
+
 export function ts(variable: Record<string, string | number>, options: SelectOptions, fallback = "other") {
   const [key] = Object.keys(variable);
   const value = String(variable[key] ?? "");
@@ -93,6 +95,7 @@ export function DocumentDashboard() {
           <div>{t("Hello")}</div>
           <div>{t("Hello {name}", { name: "John" })}</div>
           <div>
+            <div>{title}</div>
             {t("Welcome back, {firstName} {lastName}", {
               firstName: "John",
               lastName: "Doe",

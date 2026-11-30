@@ -2,6 +2,7 @@ import path from "node:path";
 
 import type { Plugin, ResolvedConfig, ViteDevServer } from "vite";
 
+import { MODULE_SCOPE } from "./compiler/extract.js";
 import { RUNTIME_MODULE, transformSource } from "./compiler/transform.js";
 import { hashContent } from "./io/files.js";
 import { type AutoI18nOptions, validateOptions } from "./options.js";
@@ -12,6 +13,8 @@ import { createRuntimeModule } from "./virtual/runtime.js";
 const UPDATE_EVENT = "autoi18n:update";
 /** Delay before a burst of file add/remove events triggers one re-index. */
 const WATCH_DEBOUNCE_MS = 150;
+/** Id of the runtime module as Vite stores it after resolveId. */
+const RUNTIME_MODULE_ID = `\0${RUNTIME_MODULE}`;
 
 export type { AutoI18nOptions } from "./options.js";
 
@@ -32,6 +35,20 @@ export default function autoI18n(options: AutoI18nOptions): Plugin {
 
   let server: ViteDevServer | undefined;
   let watchTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Whether the runtime module last handed to Vite was built with page reloads on locale switch. */
+  let servedReloadOnSwitch = false;
+
+  /**
+   * Runtime delivery with a `t()` call at module scope needs the locale known before any module runs, and a reload on
+   * switch, because that text is translated once at import time.
+   */
+  function needsReloadOnSwitch(): boolean {
+    if (syncer.delivery !== "runtime") return false;
+    for (const messages of state.fileMessages.values()) {
+      if (messages.some((message) => message.component === MODULE_SCOPE)) return true;
+    }
+    return false;
+  }
 
   /** Sends the catalogues that changed to the browser over HMR, so a dev page updates without a reload. */
   function pushCatalogs(locales: string[]): void {
@@ -43,10 +60,22 @@ export default function autoI18n(options: AutoI18nOptions): Plugin {
     });
   }
 
+  /**
+   * The runtime module is generated once and cached by Vite. When a sync adds or removes module-scope messages, the
+   * cached copy is stale, so it is dropped and the page reloads to fetch it again.
+   */
+  function reloadIfRuntimeModeChanged(): void {
+    if (!server || needsReloadOnSwitch() === servedReloadOnSwitch) return;
+    const runtimeModule = server.moduleGraph.getModuleById(RUNTIME_MODULE_ID);
+    if (runtimeModule) server.moduleGraph.invalidateModule(runtimeModule);
+    server.ws.send({ type: "full-reload" });
+  }
+
   /** Runs a sync and pushes the result to the browser. Errors are logged, not thrown, because this runs from a watcher. */
   async function retranslate(changedFile?: string): Promise<void> {
     try {
       pushCatalogs(await syncer.runSync(reporterFor(config.logger), changedFile));
+      reloadIfRuntimeModeChanged();
     } catch (error) {
       config.logger.error(`autoi18n: re-translation failed: ${(error as Error).message}`);
     }
@@ -76,8 +105,9 @@ export default function autoI18n(options: AutoI18nOptions): Plugin {
       return undefined;
     },
     load(id) {
-      if (id === `\0${RUNTIME_MODULE}`) return createRuntimeModule(state.catalogFiles, sourceLocale);
-      return undefined;
+      if (id !== RUNTIME_MODULE_ID) return undefined;
+      servedReloadOnSwitch = needsReloadOnSwitch();
+      return createRuntimeModule(state.catalogFiles, sourceLocale, servedReloadOnSwitch);
     },
     configureServer(devServer) {
       server = devServer;

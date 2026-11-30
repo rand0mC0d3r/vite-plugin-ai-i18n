@@ -47,6 +47,7 @@
     "example:dev": "vite example",
     "example:build": "vite build example",
     "preview": "vite build example && vite preview example --port 4173 --strictPort",
+    "preview:DE": "AUTOI18N_LOCALE=de vite build example && vite preview example --port 4173 --strictPort",
     "fmt:check": "bun fmt --check",
     "lint:check": "bun lint",
     "test": "vitest run",
