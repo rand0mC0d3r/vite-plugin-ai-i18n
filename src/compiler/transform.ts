@@ -12,6 +12,24 @@ const RUNTIME_LOOKUP = "__autoI18nT";
 const FORMAT_FN = "__autoI18nFormat";
 /** Global name of the fallback ICU generator injected for `tt()` calls. */
 const FORMAT_AUTO_FN = "__autoI18nFormatAutoPlural";
+/** Matches one leading string-literal statement such as `"use client";`, including its line break. */
+const DIRECTIVE_SOURCE = String.raw`\s*(["'])[^"'\n]*\1[ \t]*;?[ \t]*(?:\r?\n|$)`;
+
+/**
+ * Returns where injected imports can go: after an optional hashbang line and any directive prologue, which must stay
+ * first in the module.
+ */
+function importInsertionOffset(code: string): number {
+  let offset = 0;
+  if (code.startsWith("#!")) {
+    const eol = code.indexOf("\n");
+    offset = eol === -1 ? code.length : eol + 1;
+  }
+  const directive = new RegExp(DIRECTIVE_SOURCE, "y");
+  directive.lastIndex = offset;
+  for (let match = directive.exec(code); match; match = directive.exec(code)) offset = directive.lastIndex;
+  return offset;
+}
 
 /**
  * Build mode bakes the catalogue for `locale` into the code. Runtime mode emits `lookup(id, source)` calls that resolve
@@ -21,7 +39,7 @@ const FORMAT_AUTO_FN = "__autoI18nFormatAutoPlural";
  * translation with FORMAT_MODULE; runtime mode passes the values to `lookup`, which formats them.
  *
  * Each `t("...")` call is replaced in place with MagicString, so the returned source map points back to the original
- * file. The matching import is prepended when it is needed.
+ * file. The matching imports are inserted after any hashbang and directive prologue, such as `"use client"`.
  *
  * @param code Source text of the module to transform.
  * @param filename Used as the source name in the source map.
@@ -75,7 +93,7 @@ export function transformSource(
     imports.push(`import { formatMessage as ${FORMAT_FN} } from "${FORMAT_MODULE}";`);
   if (!runtime && messages.some((message) => message.autoPlural === true))
     imports.push(`import { formatAutoPluralMessage as ${FORMAT_AUTO_FN} } from "${FORMAT_MODULE}";`);
-  if (imports.length) s.prepend(`${imports.join("\n")}\n`);
+  if (imports.length) s.appendLeft(importInsertionOffset(code), `${imports.join("\n")}\n`);
 
   return { code: s.toString(), map: s.generateMap({ source: filename, hires: true, includeContent: true }) };
 }

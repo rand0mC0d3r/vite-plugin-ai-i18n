@@ -59,6 +59,15 @@ describe("transformSource", () => {
     const result = transformSource(code, "x.ts", [], "de", {}, true);
     expect(result.code).toBe(code);
   });
+
+  it("inserts imports after a hashbang and a use client directive", () => {
+    for (const prefix of ["#!/usr/bin/env node\n", '"use client";\n', '#!/usr/bin/env node\n"use client";\n']) {
+      const source = prefix + SOURCE;
+      const sourceMessages = withIds(extractMessages(source, "App.tsx"));
+      const { code } = transformSource(source, "App.tsx", sourceMessages, "de", catalog, true);
+      expect(code.slice(prefix.length)).toMatch(/^import \{ lookup as __autoI18nT \} from "virtual:autoi18n";\n/);
+    }
+  });
 });
 
 describe("t() call sites", () => {

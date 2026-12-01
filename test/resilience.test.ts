@@ -126,6 +126,20 @@ describe("registry identity", () => {
     expect(result.ambiguous).toEqual(["Save"]);
   });
 
+  it("revives an orphaned ID when the same message returns", () => {
+    const first = reconcile({ version: 1, entries: {} }, [
+      message(1, "Save", "fp-save"),
+      message(50, "Cancel", "fp-cancel"),
+    ]);
+    const cancelId = first.messages[1].id;
+    reconcile(first.registry, [message(1, "Save", "fp-save")]);
+    expect(first.registry.entries[cancelId].status).toBe("orphaned");
+    const back = reconcile(first.registry, [message(1, "Save", "fp-save"), message(50, "Cancel", "fp-cancel")]);
+    expect(back.messages[1].id).toBe(cancelId);
+    expect(first.registry.entries[cancelId].status).toBe("active");
+    expect(Object.keys(first.registry.entries)).toHaveLength(2);
+  });
+
   it("keeps a message's ID when its component is renamed and the component order changes", () => {
     const first = reconcile({ version: 1, entries: {} }, [
       message(1, "Save", "fp-save"),

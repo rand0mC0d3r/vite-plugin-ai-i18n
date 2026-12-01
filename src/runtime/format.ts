@@ -6,6 +6,8 @@ import { ICU_PARSER_OPTIONS } from "../icu.js";
 export type { MessageValues };
 
 const formatters = new Map<string, IntlMessageFormat<MessageValues>>();
+/** Upper bound on cached parsed messages. Oldest entries are evicted first, so long-running dev servers stay bounded. */
+const FORMATTER_CACHE_LIMIT = 500;
 
 const EURO_COUNTRIES = new Set([
   "AT",
@@ -30,13 +32,7 @@ const EURO_COUNTRIES = new Set([
   "SK",
 ]);
 
-function operatingSystemLocale(): string {
-  if (typeof navigator !== "undefined" && navigator.languages.length > 0) return navigator.languages[0];
-  return Intl.NumberFormat().resolvedOptions().locale;
-}
-
-function defaultCurrency(operatingLocale?: string): string {
-  const locale = operatingLocale ?? operatingSystemLocale();
+function defaultCurrency(locale: string): string {
   const region = new Intl.Locale(locale).maximize().region;
   if (region !== undefined && EURO_COUNTRIES.has(region)) return "EUR";
   if (region === "GB") return "GBP";
@@ -48,12 +44,12 @@ function defaultCurrency(operatingLocale?: string): string {
   return "USD";
 }
 
-function numberFormats(message: string, operatingLocale?: string): Record<string, Record<string, unknown>> {
+function numberFormats(message: string, locale: string): Record<string, Record<string, unknown>> {
   const formats: Record<string, Record<string, unknown>> = {};
   for (const match of message.matchAll(/\{[^,{}]+,\s*number,\s*([^{}]+)\}/g)) {
     const style = match[1].trim();
     if (style === "currency") {
-      formats["currency"] = { style: "currency", currency: defaultCurrency(operatingLocale) };
+      formats["currency"] = { style: "currency", currency: defaultCurrency(locale) };
     } else if (/^[A-Z]{3}$/.test(style)) formats[style] = { style: "currency", currency: style };
   }
   return formats;
@@ -132,6 +128,8 @@ export function formatAutoPluralMessage(message: string, locale: string, values:
   if (!message.includes("{count}") || typeof values["count"] !== "number") {
     return formatMessage(message, locale, values);
   }
+  // The agreement rules below are English-only. Other locales use the plain template until a translation exists.
+  if (locale.split(/[-_]/)[0].toLowerCase() !== "en") return formatMessage(message, locale, values);
 
   const [prefix, suffix] = message.split("{count}", 2);
   const word = suffix.match(/[A-Za-z][A-Za-z-]*\w*/)?.[0];
@@ -157,20 +155,16 @@ export function formatAutoPluralMessage(message: string, locale: string, values:
  * that fail to parse or are missing a value are logged and returned unformatted, so a bad translation never breaks the
  * page.
  */
-export function formatMessage(
-  message: string,
-  locale: string,
-  values: MessageValues,
-  operatingLocale?: string,
-): string {
-  const resolvedOperatingLocale = operatingLocale ?? operatingSystemLocale();
-  const key = `${locale}\u0000${resolvedOperatingLocale}\u0000${message}`;
+export function formatMessage(message: string, locale: string, values: MessageValues): string {
+  const key = `${locale}\u0000${message}`;
   try {
     let formatter = formatters.get(key);
     if (!formatter) {
-      const numberFormatsByStyle = numberFormats(message, resolvedOperatingLocale);
+      const numberFormatsByStyle = numberFormats(message, locale);
       const formats = Object.keys(numberFormatsByStyle).length ? { number: numberFormatsByStyle } : undefined;
       formatter = new IntlMessageFormat(message, locale, formats, ICU_PARSER_OPTIONS);
+      // Map iterates in insertion order, so the first key is the oldest entry.
+      if (formatters.size >= FORMATTER_CACHE_LIMIT) formatters.delete(formatters.keys().next().value as string);
       formatters.set(key, formatter);
     }
     // Without rich-text callbacks the result is a single string, but the type also allows an array of parts.

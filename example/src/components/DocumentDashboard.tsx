@@ -27,7 +27,7 @@ export const Container = (props: { children: React.ReactNode }) => (
 const SelectSections = memo(function SelectSections() {
   const gender = "male";
   const status = "online";
-  const role = "admin";
+  const role = "viewer";
   const platform = "ios";
   const theme = "dark";
 

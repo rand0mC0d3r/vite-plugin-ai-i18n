@@ -21,6 +21,34 @@ function locationKey(location: string): string {
   return orderKey(location.slice(0, split), Number(location.slice(split + 1)));
 }
 
+/**
+ * Pairs each message with a stored entry. Same component name wins, so a renamed or reordered component keeps its IDs;
+ * the rest pair by position. Queues keep the sorted order of `previous`, so the first untaken match is used.
+ */
+function pairEntries(current: ExtractedMessage[], previous: RegistryEntry[]): (RegistryEntry | undefined)[] {
+  const pairs = new Array<RegistryEntry | undefined>(current.length);
+  const taken = new Set<RegistryEntry>();
+  const byComponent = new Map<string, RegistryEntry[]>();
+  for (const entry of previous) {
+    const queue = byComponent.get(entry.component) ?? [];
+    queue.push(entry);
+    byComponent.set(entry.component, queue);
+  }
+  current.forEach((message, index) => {
+    const match = byComponent.get(message.component)?.shift();
+    if (match) {
+      pairs[index] = match;
+      taken.add(match);
+    }
+  });
+  const leftovers = previous.filter((entry) => !taken.has(entry));
+  let next = 0;
+  current.forEach((_, index) => {
+    if (pairs[index] === undefined && next < leftovers.length) pairs[index] = leftovers[next++];
+  });
+  return pairs;
+}
+
 /** Outcome of matching freshly extracted messages against the stored registry. */
 export interface ReconcileResult {
   /** The updated registry, mutated in place. Entries not seen this time are marked `orphaned`. */
@@ -62,36 +90,27 @@ export function reconcile(registry: Registry, messages: ExtractedMessage[]): Rec
   const seen = new Set<string>();
   const ambiguous: string[] = [];
   for (const [fingerprint, current] of incoming) {
-    const previous = (groups.get(fingerprint) ?? []).filter((x) => x.status === "active");
+    const group = groups.get(fingerprint) ?? [];
+    const active = group.filter((x) => x.status === "active");
+    const orphaned = group.filter((x) => x.status === "orphaned");
     // For repeated identical occurrences, preserve IDs by stable source ordering.
     // This survives line shifts and most edits, but deliberately cannot promise identity
     // when indistinguishable duplicates are reordered or independently moved.
     current.sort((a, b) => orderKey(a.file, a.start).localeCompare(orderKey(b.file, b.start)));
-    previous.sort((a, b) => locationKey(a.location).localeCompare(locationKey(b.location)));
-    if (current.length !== previous.length && (current.length > 1 || previous.length > 1)) {
+    active.sort((a, b) => locationKey(a.location).localeCompare(locationKey(b.location)));
+    orphaned.sort((a, b) => locationKey(a.location).localeCompare(locationKey(b.location)));
+    if (current.length !== active.length && (current.length > 1 || active.length > 1)) {
       ambiguous.push(current[0].source);
     }
-    // Pair by component first, so a renamed or reordered component keeps its IDs; the rest pair by position.
-    // Queues keep the sorted order of `previous`, so shifting from one yields the same first untaken match as a scan.
-    const pairs = new Array<RegistryEntry | undefined>(current.length);
-    const taken = new Set<RegistryEntry>();
-    const byComponent = new Map<string, RegistryEntry[]>();
-    for (const entry of previous) {
-      const queue = byComponent.get(entry.component) ?? [];
-      queue.push(entry);
-      byComponent.set(entry.component, queue);
-    }
-    current.forEach((message, index) => {
-      const match = byComponent.get(message.component)?.shift();
-      if (match) {
-        pairs[index] = match;
-        taken.add(match);
-      }
-    });
-    const leftovers = previous.filter((p) => !taken.has(p));
-    let next = 0;
-    current.forEach((_, index) => {
-      if (pairs[index] === undefined && next < leftovers.length) pairs[index] = leftovers[next++];
+    const pairs = pairEntries(current, active);
+    // A message that was removed and has come back takes its retained orphan's ID.
+    const returning = current.flatMap((_, index) => (pairs[index] === undefined ? [index] : []));
+    const revived = pairEntries(
+      returning.map((index) => current[index]),
+      orphaned,
+    );
+    returning.forEach((index, k) => {
+      pairs[index] = revived[k];
     });
     for (const [index, message] of current.entries()) {
       const candidate = pairs[index];
