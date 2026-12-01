@@ -36,30 +36,26 @@ const SelectSections = memo(function SelectSections() {
       <div>{t("{gender, select, male {He} female {She} other {They}}", { gender })}</div>
 
       <div>
-        {t(
-          ts(
-            { status },
-            {
-              online: "Online",
-              offline: "Offline",
-              busy: "Busy",
-              other: "Unknown",
-            },
-          ),
+        {ts(
+          { status },
+          {
+            online: t("Online"),
+            offline: t("Offline"),
+            busy: t("Busy"),
+            other: t("Unknown"),
+          },
         )}
       </div>
 
       <div>
-        {t(
-          ts(
-            { role },
-            {
-              admin: "Administrator",
-              editor: "Editor",
-              viewer: "Viewer",
-              other: "User",
-            },
-          ),
+        {ts(
+          { role },
+          {
+            admin: t("Administrator"),
+            editor: t("Editor"),
+            viewer: t("Viewer"),
+            other: t("User"),
+          },
         )}
       </div>
 

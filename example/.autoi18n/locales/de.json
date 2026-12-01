@@ -55,7 +55,15 @@
     "msg_b09a7f4346f7450c": "{count, plural, =0 {Jetzt} one {vor # Minute} other {vor # Minuten}}",
     "msg_9a118cc0103f46e3": "{count, plural, =0 {Sie haben keine Benachrichtigungen} one {Sie haben # Benachrichtigung} other {Sie haben # Benachrichtigungen}}",
     "msg_2797be3ec22b4679": "{count, plural, offset:1 =0 {Niemand bearbeitet dieses Dokument} =1 {{name} bearbeitet dieses Dokument} one {{name} und # weitere Person bearbeiten dieses Dokument} other {{name} und # weitere Personen bearbeiten dieses Dokument}}",
-    "msg_aed9dc4161bb4b66": "Willkommen zurück, {firstName} {lastName}"
+    "msg_aed9dc4161bb4b66": "Willkommen zurück, {firstName} {lastName}",
+    "msg_07e8df6bd2c64c2e": "Online",
+    "msg_35a9fde302d94fb9": "Offline",
+    "msg_0e3aa81a33b74f3e": "Beschäftigt",
+    "msg_5a2cf6017d9948f0": "Unbekannt",
+    "msg_c67dd3c37b884f33": "Administrator",
+    "msg_bb91930a8fe24310": "Editor",
+    "msg_5ad652b08baf4a69": "Betrachter",
+    "msg_816f7a9e48364290": "Benutzer"
   },
   "sources": {
     "msg_5d1301ca4d85426b": "Language",
@@ -113,6 +121,14 @@
     "msg_b09a7f4346f7450c": "{count} minutes ago",
     "msg_9a118cc0103f46e3": "You have {count} notifications",
     "msg_2797be3ec22b4679": "{name} is editing this document",
-    "msg_aed9dc4161bb4b66": "Welcome back, {firstName} {lastName}"
+    "msg_aed9dc4161bb4b66": "Welcome back, {firstName} {lastName}",
+    "msg_07e8df6bd2c64c2e": "Online",
+    "msg_35a9fde302d94fb9": "Offline",
+    "msg_0e3aa81a33b74f3e": "Busy",
+    "msg_5a2cf6017d9948f0": "Unknown",
+    "msg_c67dd3c37b884f33": "Administrator",
+    "msg_bb91930a8fe24310": "Editor",
+    "msg_5ad652b08baf4a69": "Viewer",
+    "msg_816f7a9e48364290": "User"
   }
 }
