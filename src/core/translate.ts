@@ -72,8 +72,8 @@ export async function translateLocale(input: LocaleTranslationInput): Promise<Lo
     }
   }
 
-  const messages: Catalog = previousMessages;
-  const sources: Catalog = previousSources;
+  const messages: Catalog = { ...previousMessages };
+  const sources: Catalog = { ...previousSources };
   for (const request of missing) {
     delete messages[request.id];
     delete sources[request.id];
