@@ -12,6 +12,14 @@ describe("parsing", () => {
   it("reports a syntax error with the file name", () => {
     expect(() => parseSource("export const = ;", "Broken.tsx")).toThrow(/^Broken\.tsx: /);
   });
+
+  it("skips parsing a module that does not import the runtime module, so its syntax is not checked", () => {
+    expect(extract("export const = ;")).toEqual([]);
+  });
+
+  it("still reports a syntax error in a module that imports the runtime module", () => {
+    expect(() => extract(`${RUNTIME}export const = ;`)).toThrow(/App\.tsx/);
+  });
 });
 
 describe("t() calls", () => {

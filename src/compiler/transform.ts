@@ -48,7 +48,8 @@ function importInsertionOffset(code: string): number {
  * @param catalog Translations for `locale`, keyed by message ID. Missing IDs fall back to the source text.
  * @param runtime When true, emit runtime lookups instead of baked-in text.
  * @param sourceLocale Locale the source code is written in. Its messages are never looked up.
- * @returns The transformed code and its source map.
+ * @param withMap When false, skip building the source map, which callers pass when no map is written.
+ * @returns The transformed code and its source map, or `null` for the map when `withMap` is false.
  */
 export function transformSource(
   code: string,
@@ -58,7 +59,8 @@ export function transformSource(
   catalog: Catalog,
   runtime = false,
   sourceLocale = "en",
-): { code: string; map: SourceMap } {
+  withMap = true,
+): { code: string; map: SourceMap | null } {
   const s = new MagicString(code);
 
   const textFor = (message: ResolvedMessage): string =>
@@ -95,5 +97,8 @@ export function transformSource(
     imports.push(`import { formatAutoPluralMessage as ${FORMAT_AUTO_FN} } from "${FORMAT_MODULE}";`);
   if (imports.length) s.appendLeft(importInsertionOffset(code), `${imports.join("\n")}\n`);
 
-  return { code: s.toString(), map: s.generateMap({ source: filename, hires: true, includeContent: true }) };
+  return {
+    code: s.toString(),
+    map: withMap ? s.generateMap({ source: filename, hires: true, includeContent: true }) : null,
+  };
 }

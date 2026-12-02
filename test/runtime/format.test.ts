@@ -50,6 +50,14 @@ describe("formatMessage", () => {
     expect(formatAutoPluralMessage("There is {count} file", "de-DE", { count: 2 })).toBe("There is 2 file");
   });
 
+  it("uses the plain count template when the count is not a number", () => {
+    expect(formatAutoPluralMessage("{count} items", "en", { count: "5" })).toBe("5 items");
+  });
+
+  it("formats number styles that are neither currency nor an ISO code with their default style", () => {
+    expect(formatMessage("Done: {n, number, percent}", "en", { n: 0.5 })).toBe("Done: 50%");
+  });
+
   it("keeps formatting correct after the formatter cache evicts old entries", () => {
     for (let i = 0; i < 510; i++) {
       expect(formatMessage(`Item ${i} {n}`, "en", { n: i })).toBe(`Item ${i} ${i}`);

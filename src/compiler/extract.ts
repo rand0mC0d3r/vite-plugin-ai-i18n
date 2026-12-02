@@ -76,15 +76,13 @@ function componentName(ancestors: Node[]): string {
  * @param code Source text of the module.
  * @param filename Used for parsing and recorded on each message.
  * @param parsed The module's AST, when the caller already has it.
- * @returns The extracted messages, sorted by their start offset in `code`.
+ * @returns The extracted messages, sorted by their start offset in `code`. A module that does not mention the runtime
+ *   module cannot import `t`, so it returns no messages without being parsed.
  * @throws SyntaxError if `code` cannot be parsed, or a message with values is not valid ICU.
  */
-export function extractMessages(
-  code: string,
-  filename: string,
-  parsed: ParsedSource = parseSource(code, filename),
-): ExtractedMessage[] {
-  const { program } = parsed;
+export function extractMessages(code: string, filename: string, parsed?: ParsedSource): ExtractedMessage[] {
+  if (parsed === undefined && !code.includes(RUNTIME_MODULE)) return [];
+  const { program } = parsed ?? parseSource(code, filename);
   const translateNames = translateBindings(program);
   const found: ExtractedMessage[] = [];
   walk(program, (node, ancestors) => {

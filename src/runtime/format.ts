@@ -5,9 +5,37 @@ import { ICU_PARSER_OPTIONS } from "../icu.js";
 /** Values for the placeholders of an ICU message. */
 export type { MessageValues };
 
-const formatters = new Map<string, IntlMessageFormat<MessageValues>>();
-/** Upper bound on cached parsed messages. Oldest entries are evicted first, so long-running dev servers stay bounded. */
-const FORMATTER_CACHE_LIMIT = 500;
+/**
+ * Bounded least-recently-used map. A hit moves the entry to the back, so the entry evicted first is the one used least
+ * recently, and long-running dev servers stay bounded.
+ */
+class LruCache<V> {
+  private readonly entries = new Map<string, V>();
+
+  constructor(private readonly limit: number) {}
+
+  get(key: string): V | undefined {
+    const value = this.entries.get(key);
+    if (value !== undefined) {
+      this.entries.delete(key);
+      this.entries.set(key, value);
+    }
+    return value;
+  }
+
+  set(key: string, value: V): void {
+    this.entries.delete(key);
+    // Map iterates in insertion order, so the first key is the least recently used entry.
+    if (this.entries.size >= this.limit) this.entries.delete(this.entries.keys().next().value as string);
+    this.entries.set(key, value);
+  }
+}
+
+/** Upper bound on cached parsed messages and auto-plural templates. */
+const CACHE_LIMIT = 500;
+const formatters = new LruCache<IntlMessageFormat<MessageValues>>(CACHE_LIMIT);
+/** Plural ICU templates built by {@link formatAutoPluralMessage}. `null` marks a message that needs no template. */
+const autoPluralTemplates = new LruCache<string | null>(CACHE_LIMIT);
 
 const EURO_COUNTRIES = new Set([
   "AT",
@@ -128,12 +156,26 @@ export function formatAutoPluralMessage(message: string, locale: string, values:
   if (!message.includes("{count}") || typeof values["count"] !== "number") {
     return formatMessage(message, locale, values);
   }
+  return formatMessage(autoPluralTemplate(message, locale) ?? message, locale, values);
+}
+
+/** The plural template for a message and locale. It does not depend on the values, so it is built once and reused. */
+function autoPluralTemplate(message: string, locale: string): string | null {
+  const key = `${locale}\u0000${message}`;
+  const cached = autoPluralTemplates.get(key);
+  if (cached !== undefined) return cached;
+  const template = buildAutoPluralTemplate(message, locale);
+  autoPluralTemplates.set(key, template);
+  return template;
+}
+
+function buildAutoPluralTemplate(message: string, locale: string): string | null {
   // The agreement rules below are English-only. Other locales use the plain template until a translation exists.
-  if (locale.split(/[-_]/)[0].toLowerCase() !== "en") return formatMessage(message, locale, values);
+  if (locale.split(/[-_]/)[0].toLowerCase() !== "en") return null;
 
   const [prefix, suffix] = message.split("{count}", 2);
   const word = suffix.match(/[A-Za-z][A-Za-z-]*\w*/)?.[0];
-  if (word === undefined || word.length === 0) return formatMessage(message, locale, values);
+  if (word === undefined) return null;
   const singular = singularWord(word);
   const nounPlural = pluralWord(singular);
   const singularSuffix = suffix.replace(word, singular);
@@ -142,12 +184,10 @@ export function formatAutoPluralMessage(message: string, locale: string, values:
   const singularPrefix = conjugateEnglishPrefix(trimmedPrefix, true);
   const pluralPrefix = conjugateEnglishPrefix(trimmedPrefix, false);
   const zeroPrefix = pluralPrefix ? `${pluralPrefix} no` : "No";
-  const onePhrase =
-    `${singularPrefix} ${singularSuffix.trim() ? `# ${singularSuffix.trim()}` : `# ${singular}`}`.trim();
-  const otherPhrase = `${pluralPrefix} ${pluralSuffix.trim() ? `# ${pluralSuffix.trim()}` : `# ${nounPlural}`}`.trim();
+  const onePhrase = `${singularPrefix} # ${singularSuffix.trim()}`.trim();
+  const otherPhrase = `${pluralPrefix} # ${pluralSuffix.trim()}`.trim();
   const zeroPhrase = `${zeroPrefix} ${pluralSuffix.trim()}`.trim();
-  const plural = `{count, plural, =0 {${zeroPhrase}} one {${onePhrase}} other {${otherPhrase}}}`;
-  return formatMessage(plural, locale, values);
+  return `{count, plural, =0 {${zeroPhrase}} one {${onePhrase}} other {${otherPhrase}}}`;
 }
 
 /**
@@ -163,8 +203,6 @@ export function formatMessage(message: string, locale: string, values: MessageVa
       const numberFormatsByStyle = numberFormats(message, locale);
       const formats = Object.keys(numberFormatsByStyle).length ? { number: numberFormatsByStyle } : undefined;
       formatter = new IntlMessageFormat(message, locale, formats, ICU_PARSER_OPTIONS);
-      // Map iterates in insertion order, so the first key is the oldest entry.
-      if (formatters.size >= FORMATTER_CACHE_LIMIT) formatters.delete(formatters.keys().next().value as string);
       formatters.set(key, formatter);
     }
     // Without rich-text callbacks the result is a single string, but the type also allows an array of parts.

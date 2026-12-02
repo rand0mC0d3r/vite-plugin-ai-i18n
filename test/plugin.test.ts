@@ -30,7 +30,7 @@ interface FakeServer {
 interface Hooks {
   configResolved(config: Record<string, unknown>): void;
   buildStart(this: Ctx): Promise<void>;
-  transform(this: Ctx, code: string, id: string): Promise<{ code: string } | null>;
+  transform(this: Ctx, code: string, id: string): Promise<{ code: string; map: unknown } | null>;
   resolveId(id: string): string | undefined;
   load(id: string): string | undefined;
   configureServer(server: FakeServer): void;
@@ -86,9 +86,9 @@ describe("autoI18n plugin", () => {
   const srcFile = (name = "App.tsx") => path.join(root, "src", name);
   const localeFile = (locale: string) => path.join(root, ".autoi18n/locales", `${locale}.json`);
 
-  function start(options: AutoI18nOptions, command: "build" | "serve" = "build"): Hooks {
+  function start(options: AutoI18nOptions, command: "build" | "serve" = "build", sourcemap = false): Hooks {
     const plugin = autoI18n(options) as unknown as Hooks;
-    plugin.configResolved({ root, command, logger });
+    plugin.configResolved({ root, command, logger, build: { sourcemap } });
     return plugin;
   }
 
@@ -101,6 +101,44 @@ describe("autoI18n plugin", () => {
     expect(result?.code).toContain('"DE:Save the file"');
     expect(result?.code).toContain('"DE:Save"');
     expect(result?.code).not.toContain("__autoI18nT(");
+  });
+
+  it("skips the source map in build mode when sourcemaps are off", async () => {
+    await writeFile(srcFile(), SOURCE);
+    const hooks = start({ locales: ["en", "de"], provider: fakeProvider(), locale: "de" });
+    const ctx = context();
+    await hooks.buildStart.call(ctx);
+    const result = await hooks.transform.call(ctx, SOURCE, srcFile());
+    expect(result?.code).toContain('"DE:Save"');
+    expect(result?.map).toBeNull();
+  });
+
+  it("keeps the source map in build mode when sourcemaps are on", async () => {
+    await writeFile(srcFile(), SOURCE);
+    const hooks = start({ locales: ["en", "de"], provider: fakeProvider(), locale: "de" }, "build", true);
+    const ctx = context();
+    await hooks.buildStart.call(ctx);
+    const result = await hooks.transform.call(ctx, SOURCE, srcFile());
+    expect(result?.map).not.toBeNull();
+  });
+
+  it("keeps the source map in serve mode even when sourcemaps are off", async () => {
+    await writeFile(srcFile(), SOURCE);
+    const hooks = start({ locales: ["en", "de"], provider: fakeProvider() }, "serve", false);
+    const ctx = context();
+    await hooks.buildStart.call(ctx);
+    const result = await hooks.transform.call(ctx, SOURCE, srcFile());
+    expect(result?.map).not.toBeNull();
+  });
+
+  it("returns null from transform for an indexed file with no messages", async () => {
+    await writeFile(srcFile(), SOURCE);
+    const plain = path.join(root, "src", "plain.tsx");
+    await writeFile(plain, "export const answer = 42;\n");
+    const hooks = start({ locales: ["en", "de"], provider: fakeProvider() });
+    const ctx = context();
+    await hooks.buildStart.call(ctx);
+    expect(await hooks.transform.call(ctx, "export const answer = 42;\n", plain)).toBeNull();
   });
 
   it("uses the source text in serve mode, even when another locale is selected", async () => {

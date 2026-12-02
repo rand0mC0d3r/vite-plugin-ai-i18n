@@ -142,7 +142,11 @@ export default function autoI18n(options: AutoI18nOptions): Plugin {
         }
         return null;
       }
+      // A module with no messages comes out unchanged, so there is nothing to transform.
+      if (messages.length === 0) return null;
       const locale = syncer.isServing() ? sourceLocale : syncer.selectedLocale();
+      // The dev server always uses source maps; a build only needs them when Vite writes sourcemaps.
+      const withMap = syncer.isServing() || Boolean(config.build.sourcemap);
       const result = transformSource(
         code,
         file,
@@ -151,6 +155,7 @@ export default function autoI18n(options: AutoI18nOptions): Plugin {
         state.catalogs.get(locale) ?? {},
         syncer.delivery === "runtime",
         sourceLocale,
+        withMap,
       );
       return { code: result.code, map: result.map };
     },

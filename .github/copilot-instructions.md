@@ -9,6 +9,10 @@ Always run `bun run check` before finishing any change, and keep it at 0 errors 
 - If a failure is in code you did not change, still fix it, because the goal is 0 errors.
 - Report the result of the check in your summary to the user.
 
+## Performance work
+
+Before changing caches, the registry, extraction, the transform hook or the benchmark setup, read [docs/performance-diary.md](/home/bogdan/git/vite-plugin-ai-i18n/docs/performance-diary.md). It records what worked, what regressed (for example, `Intl.Collator` in registry sorts), and the measurement pitfalls. Add a dated entry there when you learn something new.
+
 ## Test coverage
 
 Keep statements, branches, functions and lines coverage of `src/**` at or above 95%, and keep it up to date.
