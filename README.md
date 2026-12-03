@@ -17,24 +17,24 @@ import { t, tauto, tt } from "virtual:autoi18n";
 import { tpick } from "vite-plugin-ai-auto-i18n";
 ```
 
-**t()** - *write anything user-facing that needs to be localized*:
+**t()** - *Write anything user-facing that needs to be localized*:
 ```ts
 t("Hello, world!");
 ```
 
-**tt()** - *translate strings with pluralization support*:
+**tt()** - *Translate strings with pluralization support. Provide template and count, and optionally a context for the translation*:
 
 ```ts
-tt("{count} hours", { count: 5 }, "Use 'Meeting' when count = 0");
+tt("{count} hours", { count: 5 }, "Use 'Many many hours' when count >= 6");
 ```
 
-**tauto()** - *translate strings with context-aware instructions*:
+**tauto()** - *Translate templates with context-aware instructions*:
 
 ```ts
 tauto("Hello, {name}!", { name: "cat" }, "Act silly");
 ```
 
-**tpick()** - *conditionally pick translations based on runtime values*:
+**tpick()** - *Like select as devex-sugar, concise conditional translation selection*:
 
 ```ts
 tpick({ role },
@@ -43,10 +43,6 @@ tpick({ role },
     editor: t("Editor"),
   })
 ```
-
----
-
-
 
 ---
 
