@@ -41,6 +41,6 @@ export interface AutoI18nOptions {
 export function validateOptions(options: unknown): void {
   const result = optionsSchema(options);
   if (!(result instanceof ArkErrors)) return;
-  const details = result.map((issue) => `${issue.path.join(".") || "options"}: ${issue.message}`).join("; ");
+  const details = result.issues.map((issue) => `${issue.path.join(".") || "options"}: ${issue.message}`).join("; ");
   throw new Error(`autoi18n: invalid options (${details}).`);
 }
