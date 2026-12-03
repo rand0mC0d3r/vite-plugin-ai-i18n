@@ -2,7 +2,7 @@
 
 > Build-time i18n for Vite apps. Mark user-facing strings with `t()`. The plugin extracts them, gives each one a stable opaque ID, translates new or changed strings with an AI provider, and emits localized output: one bundle per locale (`delivery: "build"`) or one bundle with on-demand catalogues and a runtime `setLocale()` (`delivery: "runtime"`).
 
-npm package: `vite-plugin-ai-auto-i18n`. Requires Vite 7+ (peer dependency) and Node.js 26+. Beta: pin the exact version.
+npm package: `vite-plugin-ai-auto-i18n`. Requires Vite 8+ (peer dependency) and Node.js 26+. Beta: pin the exact version.
 
 ## Instructions for an AI agent
 

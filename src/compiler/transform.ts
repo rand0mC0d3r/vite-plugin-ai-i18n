@@ -100,6 +100,6 @@ export function transformSource(
 
   return {
     code: s.toString(),
-    map: withMap ? s.generateMap({ source: filename, hires: true, includeContent: true }) : null,
+    map: withMap ? s.generateMap({ source: filename, hires: true, includeContent: false }) : null,
   };
 }
