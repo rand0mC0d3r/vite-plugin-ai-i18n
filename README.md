@@ -9,7 +9,14 @@
 
 ### TL;DR
 
-The plugin extracts them, assigns stable IDs, and translates them with your chosen AI provider. Use the build or runtime delivery mode to get localized bundles.
+The plugin extracts the strings passed to the exposed functions (like `t()`, `tt()`, `tauto()`, and `tpick()`), assigns stable IDs, and translates them with your chosen AI provider. Use the build or runtime delivery mode to get localized bundles.
+
+- Life is short, write anywhere, from root context to nested components.
+- Configure Vite with the plugin in your `vite.config.ts` file. Add an AI key, configure the target languages and let it happen.
+- Wrap your user-facing strings simply with `t()` and that's it.
+
+
+**Imports** - _Use as needed_:
 
 ```ts
 import { t, tauto, tt } from "virtual:autoi18n";
