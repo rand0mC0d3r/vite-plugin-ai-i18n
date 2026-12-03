@@ -116,6 +116,14 @@ describe("translateLocale", () => {
     expect(p.translate.mock.calls[0][0].messages).toEqual([request]);
   });
 
+  it("keeps a hinted non-plural translation that has no plural branch", async () => {
+    const p = provider({ a: "Hallo {name}, Euer Hoheit" });
+    const request = { ...text("a", "Hello {name}"), hint: "Be very formal" };
+    const result = await translateLocale({ ...base, provider: p, requests: [request], previous: emptyLocaleFile() });
+    expect(result.file.messages).toEqual({ a: "Hallo {name}, Euer Hoheit" });
+    expect(result.untranslated).toBe(0);
+  });
+
   it("prunes keys for messages that are no longer active", async () => {
     const previous = { messages: { keep: "Behalten", gone: "Weg" }, sources: { keep: "Keep", gone: "Gone" } };
     const result = await translateLocale({

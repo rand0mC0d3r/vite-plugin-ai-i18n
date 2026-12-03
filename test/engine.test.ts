@@ -100,6 +100,23 @@ describe("buildCatalogs", () => {
     expect(result.sourceFile.messages[plainId as string]).toBe("Save");
   });
 
+  it("keeps the source text for a tauto() hint instead of asking the provider to rewrite English", async () => {
+    const tauto = { ...message(1, "Hello {name}"), hint: "Be very formal" };
+    const translate = vi.fn<TranslationProvider["translate"]>(({ messages }) =>
+      Promise.resolve(Object.fromEntries(messages.map((m) => [m.id, `de:${m.source}`]))),
+    );
+
+    const result = await buildCatalogs({
+      ...baseInput,
+      files: [{ file: "App.tsx", messages: [tauto] }],
+      locales: ["de"],
+      provider: { translate },
+    });
+
+    expect(translate.mock.calls.map(([input]) => input.targetLocale)).toEqual(["de"]);
+    expect(result.sourceFile.messages[result.messages[0].id]).toBe("Hello {name}");
+  });
+
   it("builds the source catalogue and translates every requested locale", async () => {
     const provider: TranslationProvider = {
       translate: vi.fn(({ targetLocale, messages }: Parameters<TranslationProvider["translate"]>[0]) =>

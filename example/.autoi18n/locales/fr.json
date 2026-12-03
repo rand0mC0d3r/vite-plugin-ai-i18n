@@ -63,7 +63,8 @@
     "msg_c67dd3c37b884f33": "Administrateur",
     "msg_bb91930a8fe24310": "Éditeur",
     "msg_5ad652b08baf4a69": "Lecteur",
-    "msg_816f7a9e48364290": "Utilisateur"
+    "msg_816f7a9e48364290": "Utilisateur",
+    "msg_bec28c147bd5403e": "Nos respectueuses salutations, {name}"
   },
   "sources": {
     "msg_5d1301ca4d85426b": "Language",
@@ -129,6 +130,7 @@
     "msg_c67dd3c37b884f33": "Administrator",
     "msg_bb91930a8fe24310": "Editor",
     "msg_5ad652b08baf4a69": "Viewer",
-    "msg_816f7a9e48364290": "User"
+    "msg_816f7a9e48364290": "User",
+    "msg_bec28c147bd5403e": "Hello {name}"
   }
 }

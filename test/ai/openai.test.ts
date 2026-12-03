@@ -111,6 +111,16 @@ describe("OpenAICompatibleProvider", () => {
     expect(fetchMock.mock.calls[0][0]).toBe("https://x.example/v1/chat/completions");
   });
 
+  it("sends a non-plural tauto() hint without the autoPlural flag", async () => {
+    fetchMock.mockResolvedValue(chatResponse(JSON.stringify({ a: "Hallo {name}" })));
+    await provider().translate(input([{ id: "a", source: "Hello {name}", context: "App", hint: "Be very formal" }]));
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    const body = JSON.parse(init.body as string) as ChatBody;
+    expect(JSON.parse(body.messages[1].content)).toEqual([
+      { id: "a", text: "Hello {name}", context: "App", hint: "Be very formal" },
+    ]);
+  });
+
   it("retries a 429 and then succeeds", async () => {
     fetchMock
       .mockResolvedValueOnce(new Response("{}", { status: 429 }))

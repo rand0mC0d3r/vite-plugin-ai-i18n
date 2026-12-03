@@ -131,6 +131,14 @@ An optional third argument adds free-form guidance for the AI provider:
 
 The hint is kept with the message and sent to LLM translation providers as extra context. It does not alter the runtime fallback formatter directly; providers use it to generate richer, locale-specific ICU branches. Hinted `tt()` messages can also receive a source-locale ICU catalogue entry, while other source text remains unchanged.
 
+For a plain message that needs author context but no count wording, use `tauto()`. It takes the same arguments as `tt()`: the English pattern, optional values and an optional hint. Unlike `tt()`, it does not require a plural branch, so a translation such as `Hallo {name}, Euer Hoheit` is kept as written:
+
+```tsx
+<span>{tauto("Hello {name}", { name: user.name }, "Be very formal. This is for royalties.")}</span>
+```
+
+The hint is sent to the provider as free-form context for tone and audience and must not change placeholders. The English source is shown as written when no translation is available, and the English catalogue is not rewritten by the provider.
+
 AI providers convert `tt()` sources into ICU plural messages for each target locale. For example, English fallback output is `No items`, `1 item` or `5 items`, while another language receives its own locale-specific categories and wording. The source text is shown as a simple count fallback when no provider or translation is available yet.
 
 Plurals, `select` and simple `{name}` placeholders all work. Messages are checked at build time, so an invalid ICU string fails the build and names the file. At runtime the values are formatted for the active locale with [`intl-messageformat`](https://formatjs.io/docs/intl-messageformat/). That library is bundled only when a build uses values with `delivery: "build"`, but `delivery: "runtime"` always includes it, since the shared runtime module formats values. A missing value is logged and the message is shown unformatted.

@@ -74,7 +74,8 @@ export async function buildCatalogs(input: CatalogBuildInput): Promise<CatalogBu
     hint: m.hint,
   }));
 
-  const hasHintedRequests = requests.some((m) => m.hint !== undefined);
+  const sourceRewrites = (m: (typeof requests)[number]) => m.autoPlural === true && m.hint !== undefined;
+  const hasHintedRequests = requests.some(sourceRewrites);
   const localesToTranslate =
     hasHintedRequests && !input.locales.includes(input.sourceLocale)
       ? [...input.locales, input.sourceLocale]
@@ -85,7 +86,7 @@ export async function buildCatalogs(input: CatalogBuildInput): Promise<CatalogBu
       provider: input.provider,
       sourceLocale: input.sourceLocale,
       locale,
-      requests: locale === input.sourceLocale ? requests.filter((m) => m.hint !== undefined) : requests,
+      requests: locale === input.sourceLocale ? requests.filter(sourceRewrites) : requests,
       previous: input.previous.get(locale) ?? emptyLocaleFile(),
       debug: input.debug,
     }),

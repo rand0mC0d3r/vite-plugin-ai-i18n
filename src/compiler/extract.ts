@@ -4,9 +4,10 @@ import type { ExtractedMessage } from "../types.js";
 import { isStringLiteral, type Node, type ParsedSource, parseSource, walk } from "./ast.js";
 import { RUNTIME_MODULE } from "./transform.js";
 
-// `t("...")` and `tt("...", values)` imported from the runtime module mark strings for translation.
+// `t("...")`, `tt("...", values)` and `tauto("...", values, hint)` imported from the runtime module mark strings for translation.
 const TRANSLATE_FN = "t";
 const AUTO_PLURAL_FN = "tt";
+const HINTED_FN = "tauto";
 /** `component` value for calls outside any function, which run once when the module is imported. */
 export const MODULE_SCOPE = "<module>";
 
@@ -27,8 +28,8 @@ function checkIcu(source: string, filename: string): void {
  * Local names bound to `t` by imports from the runtime module. Only calls through these bindings are extracted, so an
  * unrelated `t()` from another library is left alone.
  */
-function translateBindings(program: Node): { t: Set<string>; tt: Set<string> } {
-  const names = { t: new Set<string>(), tt: new Set<string>() };
+function translateBindings(program: Node): { t: Set<string>; tt: Set<string>; tauto: Set<string> } {
+  const names = { t: new Set<string>(), tt: new Set<string>(), tauto: new Set<string>() };
   if (program.type !== "Program") return names;
   for (const statement of program.body) {
     if (statement.type !== "ImportDeclaration" || statement.source.value !== RUNTIME_MODULE) continue;
@@ -37,6 +38,7 @@ function translateBindings(program: Node): { t: Set<string>; tt: Set<string> } {
       const imported = specifier.imported.type === "Identifier" ? specifier.imported.name : specifier.imported.value;
       if (imported === TRANSLATE_FN) names.t.add(specifier.local.name);
       if (imported === AUTO_PLURAL_FN) names.tt.add(specifier.local.name);
+      if (imported === HINTED_FN) names.tauto.add(specifier.local.name);
     }
   }
   return names;
@@ -71,7 +73,8 @@ function componentName(ancestors: Node[]): string {
  * Finds `t("...")` calls in a module, where `t` is imported from the runtime module and the first argument is a string
  * literal containing letters. An optional second argument holds values for ICU placeholders, such as `t("{count}
  * files", { count })`; the source is then validated as ICU. `tt()` accepts an optional third string hint describing
- * special count wording for providers. The calls stay in the source; the transform replaces them later.
+ * special count wording for providers, and `tauto()` takes the same optional third hint as English context for any
+ * message. The calls stay in the source; the transform replaces them later.
  *
  * @param code Source text of the module.
  * @param filename Used for parsing and recorded on each message.
@@ -88,11 +91,12 @@ export function extractMessages(code: string, filename: string, parsed?: ParsedS
   walk(program, (node, ancestors) => {
     if (node.type !== "CallExpression" || node.callee.type !== "Identifier") return;
     const autoPlural = translateNames.tt.has(node.callee.name);
-    if ((!translateNames.t.has(node.callee.name) && !autoPlural) || node.arguments.length > (autoPlural ? 3 : 2))
-      return;
+    const hinted = autoPlural || translateNames.tauto.has(node.callee.name);
+    if (!hinted && !translateNames.t.has(node.callee.name)) return;
+    if (node.arguments.length > (hinted ? 3 : 2)) return;
     const [argument] = node.arguments;
     const values = node.arguments.at(1);
-    const hintArgument = autoPlural ? node.arguments.at(2) : undefined;
+    const hintArgument = hinted ? node.arguments.at(2) : undefined;
     if (!isStringLiteral(argument) || values?.type === "SpreadElement") return;
     if (hintArgument !== undefined && !isStringLiteral(hintArgument)) return;
     const source = normalizeSource(argument.value);

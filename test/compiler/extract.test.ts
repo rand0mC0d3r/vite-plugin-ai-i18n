@@ -77,6 +77,15 @@ describe("t() calls", () => {
     expect(message.hint).toBe("Use Now when count is 0");
   });
 
+  it("extracts tauto() calls with a free-form hint and no auto-plural flag", () => {
+    const code = `import { tauto } from "virtual:autoi18n";\nexport const A = () => tauto("Hello {name}", { name: "John" }, "Be very formal");`;
+    const [message] = extract(code);
+    expect(message.source).toBe("Hello {name}");
+    expect(message.hint).toBe("Be very formal");
+    expect(message.autoPlural).toBeUndefined();
+    expect(message.valuesStart).toBe(code.indexOf("{ name"));
+  });
+
   it("skips a call whose values are a spread, since its arguments are not known statically", () => {
     expect(sources(`${RUNTIME}export const A = (v) => t("Hello {name}", ...[v]);`)).toEqual([]);
   });

@@ -7,4 +7,5 @@ declare module "virtual:autoi18n" {
   export function subscribe(listener: (locale: string) => void): () => void;
   export function t(source: string, values?: Record<string, unknown>): string;
   export function tt(source: string, values?: Record<string, unknown>, hint?: string): string;
+  export function tauto(source: string, values?: Record<string, unknown>, hint?: string): string;
 }
