@@ -100,10 +100,14 @@ describe("buildCatalogs", () => {
     expect(result.sourceFile.messages[plainId as string]).toBe("Save");
   });
 
-  it("keeps the source text for a tauto() hint instead of asking the provider to rewrite English", async () => {
+  it("rewrites the English source of a tauto() hint from its seed", async () => {
     const tauto = { ...message(1, "Hello {name}"), hint: "Be very formal" };
-    const translate = vi.fn<TranslationProvider["translate"]>(({ messages }) =>
-      Promise.resolve(Object.fromEntries(messages.map((m) => [m.id, `de:${m.source}`]))),
+    const translate = vi.fn<TranslationProvider["translate"]>(({ targetLocale, messages }) =>
+      Promise.resolve(
+        Object.fromEntries(
+          messages.map((m) => [m.id, targetLocale === "en" ? "Most gracious greetings, {name}." : "Hallo {name}"]),
+        ),
+      ),
     );
 
     const result = await buildCatalogs({
@@ -113,8 +117,13 @@ describe("buildCatalogs", () => {
       provider: { translate },
     });
 
-    expect(translate.mock.calls.map(([input]) => input.targetLocale)).toEqual(["de"]);
-    expect(result.sourceFile.messages[result.messages[0].id]).toBe("Hello {name}");
+    expect(translate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        targetLocale: "en",
+        messages: [expect.objectContaining({ source: "Hello {name}", hint: "Be very formal" })],
+      }),
+    );
+    expect(result.sourceFile.messages[result.messages[0].id]).toBe("Most gracious greetings, {name}.");
   });
 
   it("builds the source catalogue and translates every requested locale", async () => {

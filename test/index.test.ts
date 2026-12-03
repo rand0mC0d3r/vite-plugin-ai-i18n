@@ -40,6 +40,15 @@ describe("transformSource", () => {
     expect(code).not.toContain('"Datei speichern"');
   });
 
+  it("emits the catalogue text for a hinted message when building the source locale", () => {
+    const [first, second] = messages;
+    const { code } = transformSource(SOURCE, "App.tsx", [{ ...first, hint: "Be very formal" }, second], "en", {
+      msg_0: "Most gracious greetings.",
+    });
+    expect(code).toContain('"Most gracious greetings."');
+    expect(code).toContain('"Save"');
+  });
+
   it("escapes translated text so it cannot break out of its string literal in build mode", () => {
     const payload = 'He said "hi" \\ </script>';
     const { code } = transformSource(SOURCE, "App.tsx", messages, "de", { msg_0: payload });

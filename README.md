@@ -137,7 +137,7 @@ For a plain message that needs author context but no count wording, use `tauto()
 <span>{tauto("Hello {name}", { name: user.name }, "Be very formal. This is for royalties.")}</span>
 ```
 
-The hint is sent to the provider as free-form context for tone and audience and must not change placeholders. The English source is shown as written when no translation is available, and the English catalogue is not rewritten by the provider.
+The hint is sent to the provider as free-form context for tone and audience and must not change placeholders. The pattern is only a seed: the source-locale (English) text is rewritten by the provider with the hint applied, so the English output follows the hint too.
 
 AI providers convert `tt()` sources into ICU plural messages for each target locale. For example, English fallback output is `No items`, `1 item` or `5 items`, while another language receives its own locale-specific categories and wording. The source text is shown as a simple count fallback when no provider or translation is available yet.
 

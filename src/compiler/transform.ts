@@ -33,7 +33,8 @@ function importInsertionOffset(code: string): number {
 
 /**
  * Build mode bakes the catalogue for `locale` into the code. Runtime mode emits `lookup(id, source)` calls that resolve
- * against the catalogues loaded by RUNTIME_MODULE. Messages written in `sourceLocale` are emitted as-is.
+ * against the catalogues loaded by RUNTIME_MODULE. Messages written in `sourceLocale` are emitted as-is, except hinted
+ * ones, whose source-locale text is the provider's rewrite of the seed.
  *
  * A call with values, such as `t("{count} files", { count })`, keeps its values argument. Build mode formats the
  * translation with FORMAT_MODULE; runtime mode passes the values to `lookup`, which formats them.
@@ -64,7 +65,7 @@ export function transformSource(
   const s = new MagicString(code);
 
   const textFor = (message: ResolvedMessage): string =>
-    locale === sourceLocale ? message.source : (catalog[message.id] ?? message.source);
+    locale === sourceLocale && message.hint === undefined ? message.source : (catalog[message.id] ?? message.source);
 
   for (const message of messages) {
     if (message.valuesStart === undefined) {
