@@ -10,7 +10,7 @@
 
 ### TL;DR
 
-Wrap all user-facing strings in `t("...")` from `virtual:autoi18n`. The plugin extracts them, assigns stable IDs, and translates them with your chosen AI provider. Use the build or runtime delivery mode to get localized bundles.
+The plugin extracts them, assigns stable IDs, and translates them with your chosen AI provider. Use the build or runtime delivery mode to get localized bundles.
 
 ```ts
 import { t, tauto, tt } from "virtual:autoi18n";
