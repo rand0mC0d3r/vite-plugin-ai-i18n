@@ -82,6 +82,8 @@ export function DocumentDashboard() {
           <div>{t("Hello")}</div>
           <div>{t("Hello {name}", { name: "John" })}</div>
           <div>{tauto("Hello {name}", { name: "John" }, 'Be very formal. This is for royalties. Fell free to add royal words')}</div>
+          <div>{tauto("Hello {name}", { name: "John" }, 'Speak like with a friend you are very close to, using casual and familiar language')}</div>
+          <div>{tauto("Hello {name}", { name: "John" }, 'Speak like in the army, using strict and disciplined language')}</div>
           <div>
             <div>{title}</div>
             {t("Welcome back, {firstName} {lastName}", {

@@ -64,7 +64,9 @@
     "msg_bb91930a8fe24310": "Bearbeiter",
     "msg_5ad652b08baf4a69": "Betrachter",
     "msg_816f7a9e48364290": "Benutzer",
-    "msg_bec28c147bd5403e": "Huldvoll gegrüßt, {name}"
+    "msg_bec28c147bd5403e": "Huldvoll gegrüßt, {name}",
+    "msg_9a28da0395214a3a": "Hey {name}!",
+    "msg_6ecc0431b1ea4d08": "Achtung, {name}!"
   },
   "sources": {
     "msg_5d1301ca4d85426b": "Language",
@@ -131,6 +133,8 @@
     "msg_bb91930a8fe24310": "Editor",
     "msg_5ad652b08baf4a69": "Viewer",
     "msg_816f7a9e48364290": "User",
-    "msg_bec28c147bd5403e": "Hello {name}"
+    "msg_bec28c147bd5403e": "Hello {name}",
+    "msg_9a28da0395214a3a": "Hello {name}",
+    "msg_6ecc0431b1ea4d08": "Hello {name}"
   }
 }
