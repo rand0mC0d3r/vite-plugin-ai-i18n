@@ -4,6 +4,39 @@ Lessons from performance work on the plugin: what helped, what regressed, and wh
 
 Standing rules still apply: `bun run check` must be green and `src/**` coverage must stay at or above 95% on all four metrics.
 
+## 2026-12-03: small wins, and a cache-shape regression that was reverted
+
+**What worked**
+
+- Hoisting the import-offset directive regex out of `importInsertionOffset` ([transform.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/compiler/transform.ts) lines 16–17). It is safe because the sticky `lastIndex` is set before each loop and the loop ends at `null`, which resets it. The `transformSource` no-map scenario fell from 8.5 ms to 6.2 ms wall and from 17.6 ms to 12.1 ms CPU.
+- Computing each sort key once in `reconcile` ([registry.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/identity/registry.ts) `sortByKey`). It keeps `localeCompare` and the same order. The gain is within noise on its own (save p50 43.1 ms → 41.8 ms).
+
+**What did not work**
+
+- **Caching resolved messages in the extraction cache instead of drafts plus a second copy.** Removing `fileMessages` in favour of `extractions` saved no time and raised the cold live heap from about 2.1 MB to about 6.5 MB, in 3 of 3 runs. Transform needs resolved IDs from the cache, so storing drafts is not an option. Reverted. Check the cold live heap before changing what the cache holds.
+- **Measuring heap with the wrong metric.** `heapStats().heapSize` after `Bun.gc(true)` and the `objectCount` disagreed on the same change. Use the same read before and after in one process, and repeat runs before trusting a delta.
+- **Dropping `sourcesContent` from build maps** (`includeContent: false`): about 31% smaller maps, no measurable time change. Not applied, because dev and build source maps would lose inline sources.
+- **`hires: "boundary"`**: about 10% smaller maps, no measurable time change, and coarser mappings. Not applied.
+- **Walking AST nodes with a per-type key cache** instead of `Object.keys` per node ([ast.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/compiler/ast.ts) `walk`): 0.5% to 9% across repeated runs, which is within noise. Not applied.
+- **`sideEffects` in `package.json`**: the runtime entry bundles to 1,075 bytes (605 gzip) with or without it. Kept, limited to `./dist/cli/*.js`, because the CLI scripts call `main()` at top level. It is correct but not a size win.
+- **Skipping the registry write when nothing changed** is not safe. `reconcile` sets `lastSeen = now` on every active entry, so the registry bytes differ on almost every sync. Comparing against the cached object does not help either, because `StampCache.read` returns the same object reference that `reconcile` mutates.
+
+**Results at the time of writing**
+
+- Workload: 200 files, 5,000 messages (4,000 unique), 4 locales. Medians of 5 runs per scenario, baseline is `HEAD` in a `git archive` copy with `node_modules` symlinked.
+
+| Scenario                  | Wall (baseline → current)                     | CPU (baseline → current)  | Live heap (baseline → current) |
+| ------------------------- | --------------------------------------------- | ------------------------- | ------------------------------ |
+| Cold `buildStart`         | 138 ms → 134 ms                               | 264 ms → 268 ms           | 2.10 MB → 2.07 MB              |
+| Warm `buildStart`         | 114 ms → 112 ms                               | 214 ms → 205 ms           | 3.57 MB → 3.75 MB              |
+| `transformSource`, no map | 8.5 ms → 6.2 ms                               | 17.6 ms → 12.1 ms         | 7.64 MB → 7.68 MB              |
+| `transformSource`, map    | 23.1 ms → 21.9 ms                             | 44.1 ms → 39.5 ms         | 7.85 MB → 7.87 MB              |
+| `transformSource`, serve  | 23.2 ms → 21.7 ms                             | 44.3 ms → 42.2 ms         | 7.85 MB → 7.86 MB              |
+| Save, mean / p50 / p95    | 44.3 / 43.1 / 56.4 ms → 42.5 / 41.8 / 52.0 ms | 1,836 ms → 1,858 ms total | 8.02 MB → 8.05 MB              |
+
+- Peak RSS is unchanged within noise (112 MB cold, 191–193 MB save).
+- Most of the transform gain is from the directive regex hoist. The other scenarios moved by less than run-to-run noise.
+
 ## 2026-12-02: measure first, then change
 
 **What worked**

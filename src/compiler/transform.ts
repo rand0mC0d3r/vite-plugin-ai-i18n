@@ -14,6 +14,7 @@ const FORMAT_FN = "__autoI18nFormat";
 const FORMAT_AUTO_FN = "__autoI18nFormatAutoPlural";
 /** Matches one leading string-literal statement such as `"use client";`, including its line break. */
 const DIRECTIVE_SOURCE = String.raw`\s*(["'])[^"'\n]*\1[ \t]*;?[ \t]*(?:\r?\n|$)`;
+const DIRECTIVE = new RegExp(DIRECTIVE_SOURCE, "y");
 
 /**
  * Returns where injected imports can go: after an optional hashbang line and any directive prologue, which must stay
@@ -25,9 +26,8 @@ function importInsertionOffset(code: string): number {
     const eol = code.indexOf("\n");
     offset = eol === -1 ? code.length : eol + 1;
   }
-  const directive = new RegExp(DIRECTIVE_SOURCE, "y");
-  directive.lastIndex = offset;
-  for (let match = directive.exec(code); match; match = directive.exec(code)) offset = directive.lastIndex;
+  DIRECTIVE.lastIndex = offset;
+  for (let match = DIRECTIVE.exec(code); match; match = DIRECTIVE.exec(code)) offset = DIRECTIVE.lastIndex;
   return offset;
 }
 

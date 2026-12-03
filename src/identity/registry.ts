@@ -21,6 +21,13 @@ function locationKey(location: string): string {
   return orderKey(location.slice(0, split), Number(location.slice(split + 1)));
 }
 
+/** Sorts `items` in place by a key computed once per item, rather than once per comparison. */
+function sortByKey<T>(items: T[], keyOf: (item: T) => string): void {
+  if (items.length < 2) return;
+  const keys = new Map(items.map((item) => [item, keyOf(item)]));
+  items.sort((a, b) => (keys.get(a) as string).localeCompare(keys.get(b) as string));
+}
+
 /**
  * Pairs each message with a stored entry. Same component name wins, so a renamed or reordered component keeps its IDs;
  * the rest pair by position. Queues keep the sorted order of `previous`, so the first untaken match is used.
@@ -96,9 +103,9 @@ export function reconcile(registry: Registry, messages: ExtractedMessage[]): Rec
     // For repeated identical occurrences, preserve IDs by stable source ordering.
     // This survives line shifts and most edits, but deliberately cannot promise identity
     // when indistinguishable duplicates are reordered or independently moved.
-    current.sort((a, b) => orderKey(a.file, a.start).localeCompare(orderKey(b.file, b.start)));
-    active.sort((a, b) => locationKey(a.location).localeCompare(locationKey(b.location)));
-    orphaned.sort((a, b) => locationKey(a.location).localeCompare(locationKey(b.location)));
+    sortByKey(current, (message) => orderKey(message.file, message.start));
+    sortByKey(active, (entry) => locationKey(entry.location));
+    sortByKey(orphaned, (entry) => locationKey(entry.location));
     if (current.length !== active.length && (current.length > 1 || active.length > 1)) {
       ambiguous.push(current[0].source);
     }

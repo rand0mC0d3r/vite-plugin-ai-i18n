@@ -15,7 +15,6 @@ The plugin extracts the strings passed to the exposed functions (like `t()`, `tt
 - Configure Vite with the plugin in your `vite.config.ts` file. Add an AI key, configure the target languages and let it happen.
 - Wrap your user-facing strings simply with `t()` and that's it.
 
-
 **Imports** - _Use as needed_:
 
 ```ts
