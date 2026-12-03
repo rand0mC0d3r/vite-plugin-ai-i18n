@@ -16,6 +16,7 @@ type RuntimeModule = {
   t(source: string, values?: Record<string, unknown>): string;
   tt(source: string, values?: Record<string, unknown>, hint?: string): string;
   tauto(source: string, values?: Record<string, unknown>, hint?: string): string;
+  tauto(source: string, hint: string): string;
 };
 
 describe("createRuntimeModule escaping", () => {
@@ -101,6 +102,11 @@ describe("generated setLocale", () => {
   it("formats tauto() messages with values in the source locale", async () => {
     const runtime = await load({ en: `{}` });
     expect(runtime.tauto("Hello {name}", { name: "John" }, "Be very formal")).toBe("Hello John");
+  });
+
+  it("returns tauto() messages unformatted when the second argument is a hint", async () => {
+    const runtime = await load({ en: `{}` });
+    expect(runtime.tauto("Hello {name}", "Be very formal")).toBe("Hello {name}");
   });
 
   it("returns the source unformatted when a value is missing", async () => {

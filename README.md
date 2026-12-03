@@ -5,7 +5,6 @@
 > [!WARNING]
 > **Beta.** Configuration options and `.autoi18n/` file formats are meant to stay stable, but review the [known limitations](#-known-limitations) before shipping to production. Pin the version while in beta.
 
-
 ---
 
 ### TL;DR
@@ -17,31 +16,35 @@ import { t, tauto, tt } from "virtual:autoi18n";
 import { tpick } from "vite-plugin-ai-auto-i18n";
 ```
 
-**t()** - *Write anything user-facing that needs to be localized*:
+**t()** - _Write anything user-facing that needs to be localized_:
+
 ```ts
 t("Hello, world!");
 ```
 
-**tt()** - *Translate strings with pluralization support. Provide template and count, and optionally a context for the translation*:
+**tt()** - _Translate strings with pluralization support. Provide template and count, and optionally a context for the translation_:
 
 ```ts
 tt("{count} hours", { count: 5 }, "Use 'Many many hours' when count >= 6");
 ```
 
-**tauto()** - *Translate templates with context-aware instructions*:
+**tauto()** - _Translate templates with context-aware instructions_:
 
 ```ts
 tauto("Hello, {name}!", { name: "cat" }, "Act silly");
+tauto("Hello  user!", "Greet a child");
 ```
 
-**tpick()** - *Like select as devex-sugar, concise conditional translation selection*:
+**tpick()** - _Like select as devex-sugar, concise conditional translation selection_:
 
 ```ts
-tpick({ role },
+tpick(
+  { role },
   {
     admin: t("Administrator"),
     editor: t("Editor"),
-  })
+  },
+);
 ```
 
 ---
@@ -86,7 +89,6 @@ tpick({ role },
 
 - `build`: one compiled bundle per locale
 - `runtime`: one bundle, with locales loaded on demand
-
 
 ## 📍 Overview
 
@@ -178,6 +180,8 @@ For a plain message that needs author context but no count wording, use `tauto()
 ```tsx
 <span>{tauto("Hello {name}", { name: user.name }, "Be very formal. This is for royalties.")}</span>
 ```
+
+When the message has no values, the hint can be passed as the second argument: `tauto("Hello", "Be very formal")`.
 
 The hint is sent to the provider as free-form context for tone and audience and must not change placeholders. The pattern is only a seed: the source-locale (English) text is rewritten by the provider with the hint applied, so the English output follows the hint too.
 

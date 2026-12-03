@@ -86,6 +86,20 @@ describe("t() calls", () => {
     expect(message.valuesStart).toBe(code.indexOf("{ name"));
   });
 
+  it("extracts tauto() calls whose second string argument is the hint, with no values", () => {
+    const code = `import { tauto } from "virtual:autoi18n";\nexport const A = () => tauto("Hello", "Be very formal");`;
+    const [message] = extract(code);
+    expect(message).toMatchObject({ source: "Hello", hint: "Be very formal", autoPlural: undefined });
+    expect(message.valuesStart).toBeUndefined();
+    expect(message.fingerprint).toBe(createFingerprint({ source: "Hello", hint: "Be very formal" }));
+  });
+
+  it("skips a tauto() call that passes a string hint and a third argument", () => {
+    expect(
+      sources(`import { tauto } from "virtual:autoi18n";\nexport const A = () => tauto("Hello", "a", "b");`),
+    ).toEqual([]);
+  });
+
   it("skips a call whose values are a spread, since its arguments are not known statically", () => {
     expect(sources(`${RUNTIME}export const A = (v) => t("Hello {name}", ...[v]);`)).toEqual([]);
   });

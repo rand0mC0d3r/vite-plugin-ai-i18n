@@ -4,7 +4,7 @@ import type { ExtractedMessage } from "../types.js";
 import { isStringLiteral, type Node, type ParsedSource, parseSource, walk } from "./ast.js";
 import { RUNTIME_MODULE } from "./transform.js";
 
-// `t("...")`, `tt("...", values)` and `tauto("...", values, hint)` imported from the runtime module mark strings for translation.
+// `t("...")`, `tt("...", values)`, `tauto("...", values, hint)` and `tauto("...", hint)` imported from the runtime module mark strings for translation.
 const TRANSLATE_FN = "t";
 const AUTO_PLURAL_FN = "tt";
 const HINTED_FN = "tauto";
@@ -73,8 +73,9 @@ function componentName(ancestors: Node[]): string {
  * Finds `t("...")` calls in a module, where `t` is imported from the runtime module and the first argument is a string
  * literal containing letters. An optional second argument holds values for ICU placeholders, such as `t("{count}
  * files", { count })`; the source is then validated as ICU. `tt()` accepts an optional third string hint describing
- * special count wording for providers, and `tauto()` takes the same optional third hint as English context for any
- * message. The calls stay in the source; the transform replaces them later.
+ * special count wording for providers. `tauto()` takes an optional third hint as English context for any message, or a
+ * string second argument as that hint when there are no values. The calls stay in the source; the transform replaces
+ * them later.
  *
  * @param code Source text of the module.
  * @param filename Used for parsing and recorded on each message.
@@ -93,10 +94,12 @@ export function extractMessages(code: string, filename: string, parsed?: ParsedS
     const autoPlural = translateNames.tt.has(node.callee.name);
     const hinted = autoPlural || translateNames.tauto.has(node.callee.name);
     if (!hinted && !translateNames.t.has(node.callee.name)) return;
-    if (node.arguments.length > (hinted ? 3 : 2)) return;
+    // `tauto("...", "hint")` overloads the values argument with a string hint, so the call has no values.
+    const hintOnly = translateNames.tauto.has(node.callee.name) && isStringLiteral(node.arguments.at(1));
+    if (node.arguments.length > (hinted && !hintOnly ? 3 : 2)) return;
     const [argument] = node.arguments;
-    const values = node.arguments.at(1);
-    const hintArgument = hinted ? node.arguments.at(2) : undefined;
+    const values = hintOnly ? undefined : node.arguments.at(1);
+    const hintArgument = hinted ? node.arguments.at(hintOnly ? 1 : 2) : undefined;
     if (!isStringLiteral(argument) || values?.type === "SpreadElement") return;
     if (hintArgument !== undefined && !isStringLiteral(hintArgument)) return;
     const source = normalizeSource(argument.value);
