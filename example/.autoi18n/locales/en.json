@@ -4,13 +4,15 @@
     "msg_2797be3ec22b4679": "{count, plural, offset:1 =0 {Nobody is editing this document} =1 {{name} is editing this document} other {{name} and # others are editing this document}}",
     "msg_bec28c147bd5403e": "Most gracious greetings, {name}.",
     "msg_9a28da0395214a3a": "Hey {name}, good to see you!",
-    "msg_6ecc0431b1ea4d08": "Attention, {name}! Report!"
+    "msg_6ecc0431b1ea4d08": "Attention, {name}! Report!",
+    "msg_30218847965f43ef": "{count, plural, =0 {Meeting} one {# hour} other {# hours}}"
   },
   "sources": {
     "msg_b09a7f4346f7450c": "{count} minutes ago",
     "msg_2797be3ec22b4679": "{name} is editing this document",
     "msg_bec28c147bd5403e": "Hello {name}",
     "msg_9a28da0395214a3a": "Hello {name}",
-    "msg_6ecc0431b1ea4d08": "Hello {name}"
+    "msg_6ecc0431b1ea4d08": "Hello {name}",
+    "msg_30218847965f43ef": "{count} hours"
   }
 }

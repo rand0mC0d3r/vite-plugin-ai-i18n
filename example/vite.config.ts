@@ -34,7 +34,7 @@ export default defineConfig(({ mode }) => {
     },
     plugins: [
       autoI18n({
-        locales: ["en", "de", "fr"],
+        locales: ["en", "de", "fr", "ro"],
         sourceLocale: "en",
         delivery: "runtime",
         failOnMissingProvider: true,

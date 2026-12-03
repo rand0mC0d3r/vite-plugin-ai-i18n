@@ -1,9 +1,54 @@
 # 🌍 vite-plugin-ai-auto-i18n (Vite AI i18n plugin)
 
-**Build-time localization for `t()` strings.** Wrap user-facing copy in `t("...")` imported from `virtual:autoi18n`. The compiler extracts each string, gives it a stable ID, and can translate it with an AI provider.
+**Build/Run-time localization for `t()` strings.** Wrap user-facing copy in `t("...")` imported from `virtual:autoi18n`. The compiler extracts each string, gives it a stable ID, and can translate it with an AI provider. Bonus: `tauto()` and `tpick()` helpers for context-aware and conditional translations.
 
 > [!WARNING]
 > **Beta.** Configuration options and `.autoi18n/` file formats are meant to stay stable, but review the [known limitations](#-known-limitations) before shipping to production. Pin the version while in beta.
+
+
+---
+
+### TL;DR
+
+Wrap all user-facing strings in `t("...")` from `virtual:autoi18n`. The plugin extracts them, assigns stable IDs, and translates them with your chosen AI provider. Use the build or runtime delivery mode to get localized bundles.
+
+```ts
+import { t, tauto, tt } from "virtual:autoi18n";
+import { tpick } from "vite-plugin-ai-auto-i18n";
+```
+
+**t()** - *write anything user-facing that needs to be localized*:
+```ts
+t("Hello, world!");
+```
+
+**tt()** - *translate strings with pluralization support*:
+
+```ts
+tt("{count} hours", { count: 5 }, "Use 'Meeting' when count = 0");
+```
+
+**tauto()** - *translate strings with context-aware instructions*:
+
+```ts
+tauto("Hello, {name}!", { name: "cat" }, "Act silly");
+```
+
+**tpick()** - *conditionally pick translations based on runtime values*:
+
+```ts
+tpick({ role },
+  {
+    admin: t("Administrator"),
+    editor: t("Editor"),
+  })
+```
+
+---
+
+
+
+---
 
 ![AI Auto i18n](images/landing.png)
 
@@ -45,6 +90,7 @@
 
 - `build`: one compiled bundle per locale
 - `runtime`: one bundle, with locales loaded on demand
+
 
 ## 📍 Overview
 

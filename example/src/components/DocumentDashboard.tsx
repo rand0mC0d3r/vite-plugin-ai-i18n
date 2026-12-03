@@ -108,6 +108,7 @@ export function DocumentDashboard() {
         </Container>
 
         <Container>
+          <div>{tt("{count} hours", { count: count }, "Use 'Meeting' when count = 0")}</div>
           <div>{tt("{count} items", { count: count * 5 })}</div>
           <div>{tt("{count} items", { count: 0 })}</div>
           <div>{tt("{count} items", { count: 1 })}</div>
