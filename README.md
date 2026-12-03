@@ -547,7 +547,7 @@ import { getLocale, locales, resolveSupported, setLocale, subscribe, t } from "v
 setLocale(resolveSupported(navigator.languages)); // call before first render
 ```
 
-- `createLocaleLoader` and `resolveLocale` are available from the `vite-plugin-ai-auto-i18n/runtime` subpath, not the main entry.
+- `tpick`, `createLocaleLoader` and `resolveLocale` are exported from the main entry. Browser code importing `vite-plugin-ai-auto-i18n` resolves to a browser-safe build (the `browser` export condition) that holds only the runtime helpers, so plugin code stays out of client bundles. `tpick(variable, options, fallback = "other")` returns the option whose key equals the value of a single variable, for example `tpick({ status }, { online: t("Online"), other: t("Unknown") })`.
 - `subscribe(listener)` returns an unsubscribe function.
 - `getVersion()` changes whenever the locale or the catalogues change, so `useSyncExternalStore(subscribe, getVersion, getVersion)` re-renders components that read `t()` during render.
 

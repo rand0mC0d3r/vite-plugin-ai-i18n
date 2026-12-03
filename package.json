@@ -30,6 +30,10 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
+      "browser": {
+        "types": "./dist/runtime/index.d.ts",
+        "import": "./dist/runtime/index.js"
+      },
       "import": "./dist/index.js"
     },
     "./runtime": {
@@ -78,8 +82,8 @@
     "vitest": "5.1.2"
   },
   "peerDependencies": {
-    "rollup": "^4.40.0",
     "rolldown": "^1.0.0",
+    "rollup": "^4.40.0",
     "vite": "^7.0.0 || ^8.0.0"
   },
   "engines": {
