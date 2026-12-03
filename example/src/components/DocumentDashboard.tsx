@@ -6,7 +6,7 @@ type SelectOptions = Record<string, string>;
 
 const title = t("Welcome back, {firstName} {lastName}", { firstName: "John", lastName: "Doe" });
 
-export function ts(variable: Record<string, string | number>, options: SelectOptions, fallback = "other") {
+export function tpick(variable: Record<string, string | number>, options: SelectOptions, fallback = "other") {
   const [key] = Object.keys(variable);
   const value = String(variable[key] ?? "");
 
@@ -36,7 +36,7 @@ const SelectSections = memo(function SelectSections() {
       <div>{t("{gender, select, male {He} female {She} other {They}}", { gender })}</div>
 
       <div>
-        {ts(
+        {tpick(
           { status },
           {
             online: t("Online"),
@@ -48,7 +48,7 @@ const SelectSections = memo(function SelectSections() {
       </div>
 
       <div>
-        {ts(
+        {tpick(
           { role },
           {
             admin: t("Administrator"),
