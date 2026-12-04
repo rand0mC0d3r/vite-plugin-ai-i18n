@@ -3,6 +3,7 @@ import path from "node:path";
 import { readLocaleFile } from "../io/store.js";
 import { pluginMessage } from "../messages.js";
 import { formatLanguageList, type Language, withSourceText } from "./browse-model.js";
+import { colorEnabled, createPaint } from "./browse-style.js";
 import { runBrowser } from "./browse-terminal.js";
 import { listLocaleFiles, parseCliArgs } from "./common.js";
 
@@ -45,7 +46,8 @@ async function main(): Promise<void> {
     return;
   }
   if (args.list) {
-    console.log(formatLanguageList(languages, args.sourceLocale).join("\n"));
+    const paint = createPaint(colorEnabled(process.stdout.isTTY, process.env));
+    console.log(formatLanguageList(languages, args.sourceLocale, paint).join("\n"));
     return;
   }
   if (!process.stdin.isTTY || !process.stdout.isTTY) {

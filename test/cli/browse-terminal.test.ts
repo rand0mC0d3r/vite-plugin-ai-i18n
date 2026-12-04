@@ -102,4 +102,24 @@ describe("runBrowser", () => {
     await press(zero.input, "q");
     await zeroDone;
   });
+
+  it("colours the screen on a terminal, unless NO_COLOR is set", async () => {
+    const coloured = streams({ tty: true, columns: 60, rows: 12 });
+    const colouredDone = runBrowser(languages, "en", { input: coloured.input, output: coloured.output, env: {} });
+    await tick();
+    expect(coloured.written()).toContain("\x1b[");
+    await press(coloured.input, "q");
+    await colouredDone;
+
+    const plain = streams({ tty: true, columns: 60, rows: 12 });
+    const plainDone = runBrowser(languages, "en", {
+      input: plain.input,
+      output: plain.output,
+      env: { NO_COLOR: "1" },
+    });
+    await tick();
+    expect(plain.written()).not.toMatch(/\[[\d;]*m/);
+    await press(plain.input, "q");
+    await plainDone;
+  });
 });

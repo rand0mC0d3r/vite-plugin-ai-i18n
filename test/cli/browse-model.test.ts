@@ -10,6 +10,10 @@ import {
   renderScreen,
   withSourceText,
 } from "../../src/cli/browse-model.js";
+import { createPaint } from "../../src/cli/browse-style.js";
+
+const stripAnsi = (text: string): string =>
+  text.replaceAll(new RegExp(`${String.fromCharCode(27)}\\[[\\d;]*m`, "g"), "");
 
 const language = (locale: string, messages: Record<string, string> = {}, sources: Record<string, string> = {}) => ({
   locale,
@@ -87,6 +91,12 @@ describe("messageTotal and formatLanguageList", () => {
 
   it("returns no lines for an empty list", () => {
     expect(formatLanguageList([], "en")).toEqual([]);
+  });
+
+  it("colours the list only when given a colouring paint", () => {
+    const coloured = formatLanguageList(languages, "en", createPaint(true));
+    expect(coloured[0]).toContain("\x1b[");
+    expect(coloured.map(stripAnsi)).toEqual(formatLanguageList(languages, "en"));
   });
 });
 
@@ -177,7 +187,9 @@ describe("renderScreen", () => {
   const size = { width: 80, height: 24 };
 
   it("draws the language list with the cursor on the selected language and the key hints", () => {
-    const lines = renderScreen(list(1), languages, "en", size).split("\n");
+    const lines = renderScreen(list(1), languages, "en", size)
+      .split("\n")
+      .map((line) => line.trimEnd());
     expect(lines[0]).toBe("Translation files: 3 languages, source en");
     expect(lines).toContain("› de  1/3 translated");
     expect(lines).toContain("  en  2/3 translated (source)");
@@ -237,5 +249,24 @@ describe("renderScreen", () => {
     const text = renderScreen(compare(0, 1, 25), many, "en", { width: 80, height: 12 });
     expect(text).toContain("v25");
     expect(text).not.toContain("v0 ");
+  });
+
+  it("colours the screens without changing their plain text, including when truncated", () => {
+    const paint = createPaint(true);
+    for (const state of [list(1), compare(0, 1, 1)]) {
+      for (const dims of [size, { width: 30, height: 8 }]) {
+        const coloured = renderScreen(state, languages, "en", dims, paint);
+        expect(coloured).toContain("\x1b[");
+        expect(stripAnsi(coloured)).toBe(renderScreen(state, languages, "en", dims));
+      }
+    }
+  });
+
+  it("marks progress, missing translations and the cursor row with their own colours", () => {
+    const paint = createPaint(true);
+    expect(renderScreen(list(0), languages, "en", size, paint)).toContain("\x1b[33m2/3\x1b[39m");
+    const text = renderScreen(compare(0, 1, 1), languages, "en", size, paint);
+    expect(text).toContain("\x1b[3;31m(missing)\x1b[23;39m");
+    expect(text).toContain("\x1b[7m");
   });
 });

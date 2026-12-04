@@ -938,6 +938,8 @@ Keys in the comparison: ←/→ change the left language, Tab and Shift+Tab chan
 
 A missing translation shows as `(missing)`. The interactive view needs a terminal, so use `--list` in scripts.
 
+Output is coloured only when it goes to a terminal. Progress is green when complete, yellow when partial and red when empty, the two column headings are coloured, missing translations are red italic, and the cursor row is inverted. Set `NO_COLOR` (any non-empty value) or `TERM=dumb` to turn colour off.
+
 Installed packages can run `node node_modules/vite-plugin-ai-auto-i18n/dist/cli/browse.js` with the same options.
 
 ### Debugging

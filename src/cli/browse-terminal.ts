@@ -9,6 +9,7 @@ import {
   renderScreen,
   type ScreenSize,
 } from "./browse-model.js";
+import { colorEnabled, createPaint } from "./browse-style.js";
 
 /** Switches to the alternate screen and hides the cursor, so the terminal is restored on exit. */
 const ENTER_SCREEN = "\x1b[?1049h\x1b[?25l";
@@ -21,6 +22,7 @@ export interface TerminalInput extends Readable {
 }
 
 export interface TerminalOutput extends Writable {
+  isTTY?: boolean;
   columns?: number;
   rows?: number;
 }
@@ -39,18 +41,20 @@ function screenSize(output: TerminalOutput): ScreenSize {
 
 /**
  * Runs the interactive browser on the given streams and resolves when the user quits. Raw mode is enabled on a TTY
- * input and reset on exit. Each keypress redraws the screen, and so does a terminal resize.
+ * input and reset on exit. Each keypress redraws the screen, and so does a terminal resize. Colour follows
+ * `colorEnabled` for the output and `env` (`process.env` by default).
  */
 export function runBrowser(
   languages: Language[],
   sourceLocale: string,
-  io: { input: TerminalInput; output: TerminalOutput },
+  io: { input: TerminalInput; output: TerminalOutput; env?: Record<string, string | undefined> },
 ): Promise<void> {
   const { input, output } = io;
+  const paint = createPaint(colorEnabled(output.isTTY, io.env ?? process.env));
   return new Promise((resolve) => {
     let state: BrowseState = { view: "languages", selected: 0 };
     const draw = (): void => {
-      output.write(CLEAR + renderScreen(state, languages, sourceLocale, screenSize(output)));
+      output.write(CLEAR + renderScreen(state, languages, sourceLocale, screenSize(output), paint));
     };
     const onKeypress = (_sequence: string | undefined, key: BrowseKey | undefined): void => {
       if (key === undefined) return;
