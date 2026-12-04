@@ -1,11 +1,10 @@
 import { fileURLToPath } from "node:url";
 
 import { loadEnv } from "vite";
-
-import { hostedFromEnv, HostedService } from "../src/index.js";
+import { hostedFromEnv, HostedService } from "vite-plugin-ai-auto-i18n";
 
 export default ({ mode }) => {
-  const env = loadEnv(mode, fileURLToPath(new URL("..", import.meta.url)), "");
+  const env = loadEnv(mode, fileURLToPath(new URL(".", import.meta.url)), "");
 
   return {
     locales: ["en", "de", "fr"],

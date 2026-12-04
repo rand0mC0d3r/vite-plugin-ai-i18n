@@ -453,13 +453,16 @@ Two files help an AI coding agent set the plugin up in your project:
 
 ### 🧪 Try the bundled example
 
-The `example/` folder contains a React document dashboard:
+The `example/` folder contains a React document dashboard. It is a separate project with its own `package.json`, and it uses the published `vite-plugin-ai-auto-i18n` package rather than this repository's source:
 
 ```sh
+cd example
 bun install
-bun run example:dev     # dev server
-bun run example:build   # production build into example/dist
+bun run dev      # dev server
+bun run build    # production build into example/dist
 ```
+
+The example reads provider keys from `example/.env.local`.
 
 Each locale file has two parts: `messages` (the translations) and `sources` (the source text each translation was made from).
 
@@ -913,8 +916,9 @@ Messages removed from the source are kept as orphans in `registry.json`, so thei
 Prunes orphans without running a build.
 
 ```sh
+cd example
 bun run prune                                  # example app, --retention-minutes 0
-bun run prune -- --root example --retention-minutes 1440 --debug
+bun run prune -- --retention-minutes 1440 --debug
 ```
 
 | Option                | Default                     | Description                                                                              |
@@ -924,7 +928,7 @@ bun run prune -- --root example --retention-minutes 1440 --debug
 | `--retention-minutes` | `43200` (30 days)           | Same meaning as the plugin option.                                                       |
 | `--debug`             | off                         | Prints each removed entry, locale file and key, with its source text and last-seen time. |
 
-- In this repository, `bun run prune` builds and then runs the CLI on the example app's `.vite-plugin-ai-auto-i18n/` with `--retention-minutes 0`, so every orphan is removed.
+- In `example/`, `bun run prune` runs the CLI on the example app's `.vite-plugin-ai-auto-i18n/` with `--retention-minutes 0`, so every orphan is removed.
 - The CLI also removes any key from the `messages` and `sources` maps of `locales/*.json` that is no longer an active registry entry, so the catalogues match the registry.
 - The CLI deletes every `locales/*.json` file whose locale is not in the configuration: the `sourceLocale` (default `en`) and the `locales` list in `vite-i18n.config.js`. For example, removing `"ro"` from `locales` deletes `locales/ro.json` on the next prune.
 - The configuration must load. If `vite-i18n.config.js` is missing or invalid, the CLI reports the error and changes nothing.
@@ -936,6 +940,7 @@ bun run prune -- --root example --retention-minutes 1440 --debug
 Reports translation statistics without running a build.
 
 ```sh
+cd example
 bun run stats                                                    # example app
 bun run stats -- --directory .vite-plugin-ai-auto-i18n --source-locale en --verbose
 ```
@@ -960,6 +965,7 @@ Installed packages can run `node node_modules/vite-plugin-ai-auto-i18n/dist/cli/
 Moves between the translation files in an interactive terminal and shows two languages side by side. A third column, the details pane, describes the selected message: its component, status and first and last seen dates from `registry.json`, the file and line it sits at, and a numbered preview of that line in the source. The pane is hidden when the terminal is narrower than 56 columns.
 
 ```sh
+cd example
 bun run browse                                                   # example app
 bun run browse -- --directory .vite-plugin-ai-auto-i18n --source-locale en
 bun run browse -- --directory .vite-plugin-ai-auto-i18n --list   # print languages, no terminal needed

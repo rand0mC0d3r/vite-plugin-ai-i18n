@@ -1,13 +1,17 @@
 {
-  "extends": "../tsconfig.json",
   "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
     "jsx": "react-jsx",
-    "rootDir": "..",
-    "types": ["node", "vite/client"],
-    "paths": {
-      "vite-plugin-ai-auto-i18n/tools": ["../src/runtime/index.ts"],
-      "vite-plugin-ai-auto-i18n/runtime": ["../src/runtime/index.ts"]
-    }
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "verbatimModuleSyntax": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "types": ["node", "vite/client"]
   },
   "include": ["src", "vite.config.ts"]
 }

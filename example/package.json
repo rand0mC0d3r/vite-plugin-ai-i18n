@@ -1,0 +1,29 @@
+{
+  "name": "vite-plugin-ai-auto-i18n-example",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite build && vite preview --port 4173 --strictPort",
+    "preview:DE": "AUTOI18N_LOCALE=de vite build && vite preview --port 4173 --strictPort",
+    "prune": "node node_modules/vite-plugin-ai-auto-i18n/dist/cli/prune.js --directory .vite-plugin-ai-auto-i18n --retention-minutes 0",
+    "stats": "node node_modules/vite-plugin-ai-auto-i18n/dist/cli/stats.js --directory .vite-plugin-ai-auto-i18n",
+    "browse": "node node_modules/vite-plugin-ai-auto-i18n/dist/cli/browse.js --directory .vite-plugin-ai-auto-i18n",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "^19.3.1",
+    "vite-plugin-ai-auto-i18n": "^0.9.48"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "^7.1.0-beta",
+    "vite": "8.4.1"
+  }
+}
