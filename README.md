@@ -55,7 +55,8 @@ tpick(
 
 ---
 
-![AI Auto i18n](images/landing.png)
+<!-- ![AI Auto i18n](images/landing.png) -->
+![AI Auto i18n](images/landing2.png)
 
 ## 📑 Contents
 
@@ -98,11 +99,11 @@ tpick(
 
 ## 📍 Overview
 
-![AI Auto i18n](images/overview.png)
+![AI Auto i18n](images/flow.png)
 
 ```mermaid
 flowchart LR
-    src["Your t(\"...\") strings"] --> p1["1. Extract"]
+    src["Your t(#quot;...#quot;) strings"] --> p1["1. Extract"]
     p1 --> p2["2. Identify"]
     reg[("registry.json<br/>message IDs")] <--> p2
     p2 --> p3["3. Translate"]
