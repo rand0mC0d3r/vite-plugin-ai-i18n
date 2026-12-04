@@ -914,17 +914,20 @@ Prunes orphans without running a build.
 
 ```sh
 bun run prune                                  # example app, --retention-minutes 0
-bun run prune -- --directory .vite-plugin-ai-auto-i18n --retention-minutes 1440 --debug
+bun run prune -- --root example --retention-minutes 1440 --debug
 ```
 
-| Option                | Default                     | Description                                                        |
-| --------------------- | --------------------------- | ------------------------------------------------------------------ |
-| `--directory`         | `.vite-plugin-ai-auto-i18n` | Relative to the current directory.                                 |
-| `--retention-minutes` | `43200` (30 days)           | Same meaning as the plugin option.                                 |
-| `--debug`             | off                         | Prints each removed entry with its source text and last-seen time. |
+| Option                | Default                     | Description                                                                              |
+| --------------------- | --------------------------- | ---------------------------------------------------------------------------------------- |
+| `--root`              | current directory           | Vite root. `vite-i18n.config.js` is read from here, and `--directory` is relative to it. |
+| `--directory`         | `.vite-plugin-ai-auto-i18n` | Relative to `--root`.                                                                    |
+| `--retention-minutes` | `43200` (30 days)           | Same meaning as the plugin option.                                                       |
+| `--debug`             | off                         | Prints each removed entry, locale file and key, with its source text and last-seen time. |
 
-- In this repository, `bun run prune` builds and then runs the CLI on `example/.vite-plugin-ai-auto-i18n/` with `--retention-minutes 0`, so every orphan is removed.
+- In this repository, `bun run prune` builds and then runs the CLI on the example app's `.vite-plugin-ai-auto-i18n/` with `--retention-minutes 0`, so every orphan is removed.
 - The CLI also removes any key from the `messages` and `sources` maps of `locales/*.json` that is no longer an active registry entry, so the catalogues match the registry.
+- The CLI deletes every `locales/*.json` file whose locale is not in the configuration: the `sourceLocale` (default `en`) and the `locales` list in `vite-i18n.config.js`. For example, removing `"ro"` from `locales` deletes `locales/ro.json` on the next prune.
+- The configuration must load. If `vite-i18n.config.js` is missing or invalid, the CLI reports the error and changes nothing.
 - If no registry exists at that path, the CLI says so and changes nothing.
 - Installed packages can run `node node_modules/vite-plugin-ai-auto-i18n/dist/cli/prune.js` with the same options.
 

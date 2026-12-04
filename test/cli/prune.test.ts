@@ -53,6 +53,10 @@ describe("prune CLI", () => {
     root = await mkdtemp(path.join(os.tmpdir(), "autoi18n-prune-"));
     outDir = path.join(root, ".vite-plugin-ai-auto-i18n");
     await mkdir(path.join(outDir, "locales"), { recursive: true });
+    await writeFile(
+      path.join(root, "vite-i18n.config.js"),
+      `export default { locales: ["en", "de"], sourceLocale: "en" };\n`,
+    );
     vi.spyOn(console, "log").mockImplementation(() => undefined);
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -146,6 +150,61 @@ describe("prune CLI", () => {
     const output = vi.mocked(console.log).mock.calls.map((call) => String(call[0]));
     expect(output.some((line) => /removed gone "text gone"/.test(line))).toBe(true);
     expect(output.some((line) => /removed gone from .*de\.json/.test(line))).toBe(true);
+  });
+
+  it("deletes locale files for locales that are no longer configured and keeps the source locale", async () => {
+    await writeFile(
+      path.join(root, "vite-i18n.config.js"),
+      `export default { locales: ["de"], sourceLocale: "en" };\n`,
+    );
+    await writeFile(path.join(outDir, "registry.json"), JSON.stringify({ version: 1, entries: {} }));
+    for (const locale of ["en", "de", "ro"]) {
+      await writeFile(path.join(outDir, "locales", `${locale}.json`), JSON.stringify({ messages: {}, sources: {} }));
+    }
+
+    await runCli(root, []);
+
+    expect(existsSync(path.join(outDir, "locales", "ro.json"))).toBe(false);
+    expect(existsSync(path.join(outDir, "locales", "en.json"))).toBe(true);
+    expect(existsSync(path.join(outDir, "locales", "de.json"))).toBe(true);
+    expect(console.log).toHaveBeenCalledWith(
+      "vite-plugin-ai-auto-i18n: removed 1 locale files for locales not in vite-i18n.config.js.",
+    );
+  });
+
+  it("honours --root, reading the config and locales from that directory", async () => {
+    const app = path.join(root, "app");
+    await mkdir(path.join(app, ".vite-plugin-ai-auto-i18n", "locales"), { recursive: true });
+    await writeFile(path.join(app, "vite-i18n.config.js"), `export default { locales: ["de"], sourceLocale: "en" };\n`);
+    await writeFile(
+      path.join(app, ".vite-plugin-ai-auto-i18n", "registry.json"),
+      JSON.stringify({ version: 1, entries: {} }),
+    );
+    await writeFile(
+      path.join(app, ".vite-plugin-ai-auto-i18n", "locales", "de.json"),
+      JSON.stringify({ messages: {}, sources: {} }),
+    );
+    await writeFile(
+      path.join(app, ".vite-plugin-ai-auto-i18n", "locales", "ro.json"),
+      JSON.stringify({ messages: {}, sources: {} }),
+    );
+
+    await runCli(root, ["--root", "app"]);
+
+    expect(existsSync(path.join(app, ".vite-plugin-ai-auto-i18n", "locales", "ro.json"))).toBe(false);
+    expect(existsSync(path.join(app, ".vite-plugin-ai-auto-i18n", "locales", "de.json"))).toBe(true);
+  });
+
+  it("changes nothing and reports the config error when vite-i18n.config.js is missing", async () => {
+    await rm(path.join(root, "vite-i18n.config.js"));
+    await writeFile(path.join(outDir, "registry.json"), JSON.stringify({ version: 1, entries: {} }));
+    await writeFile(path.join(outDir, "locales", "ro.json"), JSON.stringify({ messages: {}, sources: {} }));
+
+    await runCli(root, []);
+
+    expect(existsSync(path.join(outDir, "locales", "ro.json"))).toBe(true);
+    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("vite-i18n.config.js was not found"));
+    expect(process.exitCode).toBe(1);
   });
 
   it("reports an error and sets exit code 1 for an unknown option", async () => {

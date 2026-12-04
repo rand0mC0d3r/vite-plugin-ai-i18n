@@ -53,7 +53,7 @@
     "check": "bun -e \"import { runChecks } from './scripts/check.ts'; process.exitCode = runChecks();\"",
     "analyze": "ANALYZE=1 tsdown",
     "prepublishOnly": "bun run build",
-    "prune": "bun run build && node dist/cli/prune.js --directory example/.vite-plugin-ai-auto-i18n --retention-minutes 0",
+    "prune": "bun run build && node dist/cli/prune.js --root example --directory .vite-plugin-ai-auto-i18n --retention-minutes 0",
     "stats": "bun run build && node dist/cli/stats.js --directory example/.vite-plugin-ai-auto-i18n",
     "browse": "bun run build && node dist/cli/browse.js --directory example/.vite-plugin-ai-auto-i18n",
     "example:dev": "vite example",
