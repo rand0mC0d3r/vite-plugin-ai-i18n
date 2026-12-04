@@ -15,7 +15,7 @@ function analyzerPlugins() {
 }
 
 export default defineConfig({
-  entry: ["src/index.ts", "src/runtime/index.ts", "src/cli/prune.ts", "src/cli/stats.ts"],
+  entry: ["src/index.ts", "src/runtime/index.ts", "src/cli/prune.ts", "src/cli/stats.ts", "src/cli/browse.ts"],
   plugins: analyzerPlugins(),
   format: "esm",
   dts: true,

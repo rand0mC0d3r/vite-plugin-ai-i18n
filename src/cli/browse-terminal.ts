@@ -1,0 +1,82 @@
+import { emitKeypressEvents } from "node:readline";
+import type { Readable, Writable } from "node:stream";
+
+import {
+  type BrowseKey,
+  type BrowseState,
+  type Language,
+  reduceKey,
+  renderScreen,
+  type ScreenSize,
+} from "./browse-model.js";
+
+/** Switches to the alternate screen and hides the cursor, so the terminal is restored on exit. */
+const ENTER_SCREEN = "\x1b[?1049h\x1b[?25l";
+const LEAVE_SCREEN = "\x1b[?25h\x1b[?1049l";
+const CLEAR = "\x1b[H\x1b[2J";
+
+export interface TerminalInput extends Readable {
+  isTTY?: boolean;
+  setRawMode?: (mode: boolean) => unknown;
+}
+
+export interface TerminalOutput extends Writable {
+  columns?: number;
+  rows?: number;
+}
+
+const DEFAULT_SIZE = { width: 80, height: 24 };
+
+/** The output's size, or 80×24 when it reports no size or a zero one (for example a pseudo-terminal before resizing). */
+function screenSize(output: TerminalOutput): ScreenSize {
+  const usable = (value: number | undefined, fallback: number): number =>
+    value !== undefined && value > 0 ? value : fallback;
+  return {
+    width: usable(output.columns, DEFAULT_SIZE.width),
+    height: usable(output.rows, DEFAULT_SIZE.height),
+  };
+}
+
+/**
+ * Runs the interactive browser on the given streams and resolves when the user quits. Raw mode is enabled on a TTY
+ * input and reset on exit. Each keypress redraws the screen, and so does a terminal resize.
+ */
+export function runBrowser(
+  languages: Language[],
+  sourceLocale: string,
+  io: { input: TerminalInput; output: TerminalOutput },
+): Promise<void> {
+  const { input, output } = io;
+  return new Promise((resolve) => {
+    let state: BrowseState = { view: "languages", selected: 0 };
+    const draw = (): void => {
+      output.write(CLEAR + renderScreen(state, languages, sourceLocale, screenSize(output)));
+    };
+    const onKeypress = (_sequence: string | undefined, key: BrowseKey | undefined): void => {
+      if (key === undefined) return;
+      const next = reduceKey(state, key, languages, sourceLocale);
+      if (next === null) {
+        finish();
+        return;
+      }
+      state = next;
+      draw();
+    };
+    const finish = (): void => {
+      input.off("keypress", onKeypress);
+      output.off("resize", draw);
+      if (input.isTTY === true) input.setRawMode?.(false);
+      input.pause();
+      output.write(LEAVE_SCREEN);
+      resolve();
+    };
+
+    emitKeypressEvents(input);
+    if (input.isTTY === true) input.setRawMode?.(true);
+    output.write(ENTER_SCREEN);
+    input.on("keypress", onKeypress);
+    output.on("resize", draw);
+    input.resume();
+    draw();
+  });
+}

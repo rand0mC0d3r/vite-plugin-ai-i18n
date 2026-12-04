@@ -916,6 +916,30 @@ The report shows:
 
 Installed packages can run `node node_modules/vite-plugin-ai-auto-i18n/dist/cli/stats.js` with the same options.
 
+### Browse CLI
+
+Moves between the translation files in an interactive terminal and shows two languages side by side, with the source text of the selected message.
+
+```sh
+bun run browse                                                   # example app
+bun run browse -- --directory .vite-plugin-ai-auto-i18n --source-locale en
+bun run browse -- --directory .vite-plugin-ai-auto-i18n --list   # print languages, no terminal needed
+```
+
+| Option            | Default                     | Description                                                             |
+| ----------------- | --------------------------- | ----------------------------------------------------------------------- |
+| `--directory`     | `.vite-plugin-ai-auto-i18n` | Folder to read.                                                         |
+| `--source-locale` | `en`                        | Language shown on the right when a comparison opens, and marked source. |
+| `--list`          | off                         | Prints each language with its translated count and exits.               |
+
+Keys in the language list: ↑/↓ move, Enter compares the selected language with the source, `q` quits.
+
+Keys in the comparison: ←/→ change the left language, Tab and Shift+Tab change the right one, ↑/↓ move one message, PgUp/PgDn move ten, Home/End jump, Esc or Backspace return to the list, `q` quits.
+
+A missing translation shows as `(missing)`. The interactive view needs a terminal, so use `--list` in scripts.
+
+Installed packages can run `node node_modules/vite-plugin-ai-auto-i18n/dist/cli/browse.js` with the same options.
+
 ### Debugging
 
 Set `debug: true` to print every translation exchange to the console. Each line is prefixed with `[vite-plugin-ai-auto-i18n debug]` and an ISO timestamp:

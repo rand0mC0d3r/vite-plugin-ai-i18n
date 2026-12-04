@@ -169,10 +169,12 @@ Run after installing, from the project root:
 node node_modules/vite-plugin-ai-auto-i18n/dist/cli/stats.js --directory .vite-plugin-ai-auto-i18n --source-locale en --verbose
 node node_modules/vite-plugin-ai-auto-i18n/dist/cli/stats.js --directory .vite-plugin-ai-auto-i18n --json   # for CI
 node node_modules/vite-plugin-ai-auto-i18n/dist/cli/prune.js --directory .vite-plugin-ai-auto-i18n --retention-minutes 0
+node node_modules/vite-plugin-ai-auto-i18n/dist/cli/browse.js --directory .vite-plugin-ai-auto-i18n --list   # languages and progress
 ```
 
 - `stats` reports per locale: translated, coverage, missing, outdated (source changed since translation), and orphaned keys.
 - `prune` removes orphaned registry entries and matching catalogue keys without a build.
+- `browse` opens an interactive terminal view that moves between locale files and compares two side by side. Use `--list` in scripts.
 
 ## Known limitations
 
