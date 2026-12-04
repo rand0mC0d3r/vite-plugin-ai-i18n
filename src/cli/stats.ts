@@ -3,39 +3,54 @@ import path from "node:path";
 
 import { computeStats, type StatsReport } from "../core/stats.js";
 import { loadRegistry, type LocaleFile, readLocaleFile } from "../io/store.js";
-import { pluginMessage } from "../messages.js";
-import { listLocaleFiles, parseCliArgs } from "./common.js";
+import { type CatalogOptions, consoleWarning, listLocaleFiles, resolveCatalogLocation } from "./common.js";
 
-/**
- * Parses `--directory`, `--source-locale`, `--json` and `--verbose` from the arguments after the script name.
- *
- * @throws If an option is unknown or lacks its value.
- */
-function parseArgs(argv: string[]) {
-  return parseCliArgs<{ directory: string; sourceLocale: string; json: boolean; verbose: boolean }>(argv, {
-    directory: ".vite-plugin-ai-auto-i18n",
-    sourceLocale: "en",
-    json: false,
-    verbose: false,
-  });
+export interface StatsOptions extends CatalogOptions {
+  /** The locale the source strings are written in. It is skipped when reading translations. Defaults to `en`. */
+  sourceLocale?: string;
+}
+
+export interface StatsResult {
+  registryFile: string;
+  /** `false` when no registry exists yet. `report` is then absent. */
+  registryFound: boolean;
+  report?: StatsReport;
 }
 
 /** Reads every translated locale file (all `*.json` except the source locale and legacy `*.sources.json` sidecars). */
-async function readLocales(localesDir: string, sourceLocale: string): Promise<Record<string, LocaleFile>> {
+async function readLocales(
+  localesDir: string,
+  sourceLocale: string,
+  onWarning: (message: string) => void,
+): Promise<Record<string, LocaleFile>> {
   const targets = (await listLocaleFiles(localesDir))
     .filter((name) => !name.endsWith(".sources.json"))
     .map((name) => ({ name, locale: name.slice(0, -".json".length) }))
     .filter(({ locale }) => locale !== sourceLocale);
-  const files = await Promise.all(
-    targets.map(({ name }) => readLocaleFile(path.join(localesDir, name), (message) => console.warn(message))),
-  );
+  const files = await Promise.all(targets.map(({ name }) => readLocaleFile(path.join(localesDir, name), onWarning)));
   return Object.fromEntries(targets.map(({ locale }, index) => [locale, files[index]]));
 }
 
 const percent = (coverage: number): string => `${(coverage * 100).toFixed(1)}%`;
 
+/**
+ * Reads the registry and the translated locale files under `directory` and computes their statistics: registry counts,
+ * per-locale translation coverage, outdated translations, orphaned keys and orphaned registry entries. Does nothing if
+ * no registry exists yet.
+ */
+export async function stats(options: StatsOptions = {}): Promise<StatsResult> {
+  const { registryFile, localesDir } = resolveCatalogLocation(options);
+  const onWarning = options.onWarning ?? consoleWarning;
+  if (!existsSync(registryFile)) return { registryFile, registryFound: false };
+  const [registry, locales] = await Promise.all([
+    loadRegistry(registryFile, onWarning),
+    readLocales(localesDir, options.sourceLocale ?? "en", onWarning),
+  ]);
+  return { registryFile, registryFound: true, report: computeStats(registry, locales) };
+}
+
 /** Renders the report as aligned plain text. Missing and outdated IDs are listed only when `verbose` is set. */
-function formatReport(report: StatsReport, verbose: boolean): string {
+export function formatStatsReport(report: StatsReport, verbose = false): string {
   const lines: string[] = [];
   const { registry } = report;
   lines.push("Registry");
@@ -88,30 +103,3 @@ function formatReport(report: StatsReport, verbose: boolean): string {
   }
   return lines.join("\n");
 }
-
-/**
- * Entry point for the stats CLI (`bun run stats`). Prints registry counts, per-locale translation coverage, outdated
- * translations, orphaned keys, and orphaned registry entries. Does nothing if no registry exists yet. Failures set
- * `process.exitCode` to 1.
- */
-async function main(): Promise<void> {
-  const args = parseArgs(process.argv.slice(2));
-  const registryFile = path.resolve(process.cwd(), args.directory, "registry.json");
-  if (!existsSync(registryFile)) {
-    console.log(pluginMessage(`no registry found at ${registryFile}; nothing to report.`));
-    return;
-  }
-  const localesDir = path.join(path.dirname(registryFile), "locales");
-  const [registry, locales] = await Promise.all([
-    loadRegistry(registryFile, (message) => console.warn(message)),
-    readLocales(localesDir, args.sourceLocale),
-  ]);
-  const report = computeStats(registry, locales);
-  console.log(args.json ? JSON.stringify(report, null, 2) : formatReport(report, args.verbose));
-}
-
-// eslint-disable-next-line bun/no-side-effects-on-import -- CLI entry point, runs when the bin is executed
-main().catch((error) => {
-  console.error(pluginMessage((error as Error).message));
-  process.exitCode = 1;
-});

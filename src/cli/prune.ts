@@ -3,12 +3,28 @@ import { rm } from "node:fs/promises";
 import path from "node:path";
 
 import { loadI18nConfig } from "../config-file.js";
-import { debugLog } from "../debug.js";
 import { DEFAULT_ORPHAN_RETENTION_MINUTES, pruneOrphans } from "../identity/registry.js";
 import { loadRegistry, pruneLocaleFile, readLocaleFile, saveRegistry, writeLocaleFile } from "../io/store.js";
-import { pluginMessage } from "../messages.js";
-import { CONFIG_FILE_NAME, validateOptions } from "../options.js";
-import { listLocaleFiles, parseCliArgs } from "./common.js";
+import { validateOptions } from "../options.js";
+import type { RegistryEntry } from "../types.js";
+import { type CatalogOptions, consoleWarning, listLocaleFiles, resolveCatalogLocation } from "./common.js";
+
+export interface PruneOptions extends CatalogOptions {
+  /** Orphans last seen longer ago than this many minutes are removed. Defaults to 30 days. */
+  retentionMinutes?: number;
+}
+
+export interface PruneResult {
+  registryFile: string;
+  /** `false` when no registry exists yet. Nothing is changed in that case. */
+  registryFound: boolean;
+  /** Registry entries removed because they were orphaned past the retention window. */
+  removedEntries: RegistryEntry[];
+  /** Locale files deleted because their locale is not in the configuration. */
+  removedLocaleFiles: string[];
+  /** Locale files whose stale keys were removed, with those keys. */
+  catalogs: { file: string; removed: string[] }[];
+}
 
 /**
  * Deletes every locale file whose locale is not in `configuredLocales`, so a language removed from the configuration
@@ -29,11 +45,12 @@ async function removeUnconfiguredLocaleFiles(localesDir: string, configuredLocal
 async function pruneLocaleFiles(
   localesDir: string,
   activeIds: Set<string>,
+  onWarning: (message: string) => void,
 ): Promise<{ file: string; removed: string[] }[]> {
   const outcomes = await Promise.all(
     (await listLocaleFiles(localesDir)).map(async (name) => {
       const file = path.join(localesDir, name);
-      const pruned = pruneLocaleFile(await readLocaleFile(file, (message) => console.warn(message)), activeIds);
+      const pruned = pruneLocaleFile(await readLocaleFile(file, onWarning), activeIds);
       if (!pruned.removed.length) return undefined;
       await writeLocaleFile(file, pruned.file);
       return { file, removed: pruned.removed };
@@ -43,68 +60,32 @@ async function pruneLocaleFiles(
 }
 
 /**
- * Parses `--root`, `--directory`, `--retention-minutes` and `--debug` from the arguments after the script name.
+ * Removes orphaned registry entries past the retention window, drops their keys from every locale file, and deletes
+ * locale files for locales that are not in the plugin configuration (`vite-i18n.config.js` in `root`). The
+ * configuration must load, or nothing is changed. Does nothing if no registry exists yet.
  *
- * @throws If an option is unknown, lacks its value, or the retention is not a non-negative number.
+ * @throws If the configuration is missing or invalid, or the retention is not a number of minutes, 0 or more.
  */
-function parseArgs(argv: string[]) {
-  const args = parseCliArgs<{ root: string; directory: string; retentionMinutes: number; debug: boolean }>(argv, {
-    root: process.cwd(),
-    directory: ".vite-plugin-ai-auto-i18n",
-    retentionMinutes: DEFAULT_ORPHAN_RETENTION_MINUTES,
-    debug: false,
-  });
-  if (!(args.retentionMinutes >= 0)) throw new Error("--retention-minutes must be a number of minutes, 0 or more");
-  return args;
-}
-
-/**
- * Entry point for the prune CLI (`node dist/cli/prune.js`). Removes orphaned registry entries past the retention
- * window, drops their keys from every locale file, and deletes locale files for locales that are not in the plugin
- * configuration (`vite-i18n.config.js` in `--root`). The configuration must load, or nothing is changed. Does nothing
- * if no registry exists yet. Failures set `process.exitCode` to 1.
- */
-async function main(): Promise<void> {
-  const args = parseArgs(process.argv.slice(2));
-  const registryFile = path.resolve(args.root, args.directory, "registry.json");
+export async function prune(options: PruneOptions = {}): Promise<PruneResult> {
+  const { registryFile, localesDir, root } = resolveCatalogLocation(options);
+  const onWarning = options.onWarning ?? consoleWarning;
   if (!existsSync(registryFile)) {
-    console.log(pluginMessage(`no registry found at ${registryFile}; nothing to prune.`));
-    return;
+    return { registryFile, registryFound: false, removedEntries: [], removedLocaleFiles: [], catalogs: [] };
   }
-  const config = await loadI18nConfig(args.root, { command: "build", mode: "production" });
+  const retentionMinutes = options.retentionMinutes ?? DEFAULT_ORPHAN_RETENTION_MINUTES;
+  if (!(retentionMinutes >= 0)) throw new Error("retentionMinutes must be a number of minutes, 0 or more");
+  const config = await loadI18nConfig(root, { command: "build", mode: "production" });
   validateOptions(config);
   const configuredLocales = new Set([config.sourceLocale ?? "en", ...config.locales]);
-  const registry = await loadRegistry(registryFile, (message) => console.warn(message));
-  const removed = pruneOrphans(registry, args.retentionMinutes);
-  if (removed.length) await saveRegistry(registryFile, registry);
+  const registry = await loadRegistry(registryFile, onWarning);
+  const removedEntries = pruneOrphans(registry, retentionMinutes);
+  if (removedEntries.length) await saveRegistry(registryFile, registry);
   const activeIds = new Set(
     Object.values(registry.entries)
       .filter((entry) => entry.status === "active")
       .map((entry) => entry.id),
   );
-  const localesDir = path.join(path.dirname(registryFile), "locales");
-  const unconfigured = await removeUnconfiguredLocaleFiles(localesDir, configuredLocales);
-  const catalogs = await pruneLocaleFiles(localesDir, activeIds);
-  if (args.debug) {
-    for (const entry of removed)
-      debugLog(`removed ${entry.id} ${JSON.stringify(entry.source)} (last seen ${entry.lastSeen})`);
-    for (const file of unconfigured) debugLog(`removed ${file}; its locale is not in ${CONFIG_FILE_NAME}`);
-    for (const { file, removed: ids } of catalogs) {
-      for (const id of ids) debugLog(`removed ${id} from ${file}`);
-    }
-  }
-  console.log(
-    pluginMessage(
-      `removed ${removed.length} registry entries orphaned for more than ${args.retentionMinutes} minutes.`,
-    ),
-  );
-  if (catalogs.length) console.log(pluginMessage(`removed stale keys from ${catalogs.length} locale files.`));
-  if (unconfigured.length)
-    console.log(pluginMessage(`removed ${unconfigured.length} locale files for locales not in ${CONFIG_FILE_NAME}.`));
+  const removedLocaleFiles = await removeUnconfiguredLocaleFiles(localesDir, configuredLocales);
+  const catalogs = await pruneLocaleFiles(localesDir, activeIds, onWarning);
+  return { registryFile, registryFound: true, removedEntries, removedLocaleFiles, catalogs };
 }
-
-// eslint-disable-next-line bun/no-side-effects-on-import -- CLI entry point, runs when the bin is executed
-main().catch((error) => {
-  console.error(pluginMessage((error as Error).message));
-  process.exitCode = 1;
-});

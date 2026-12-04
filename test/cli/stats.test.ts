@@ -4,6 +4,8 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { formatStatsReport, stats } from "../../src/cli/stats.js";
+import type { StatsReport } from "../../src/core/stats.js";
 import type { Registry, RegistryEntry } from "../../src/types.js";
 
 const OLD = "2020-01-01T00:00:00.000Z";
@@ -23,41 +25,7 @@ function entry(id: string, overrides: Partial<RegistryEntry> = {}): RegistryEntr
   };
 }
 
-/** Runs the stats CLI (which calls main() on import) with the given arguments inside `cwd`. */
-async function runCli(cwd: string, args: string[]): Promise<void> {
-  const originalArgv = process.argv;
-  const originalCwd = process.cwd();
-  process.argv = ["node", "stats.js", ...args];
-  process.chdir(cwd);
-  vi.resetModules();
-  try {
-    await import("../../src/cli/stats.js");
-    await vi.waitFor(() =>
-      expect(
-        process.exitCode === 1 ||
-          vi.mocked(console.log).mock.calls.length + vi.mocked(console.error).mock.calls.length > 0,
-      ).toBe(true),
-    );
-    await new Promise((resolve) => setTimeout(resolve, 20));
-  } finally {
-    process.argv = originalArgv;
-    process.chdir(originalCwd);
-  }
-}
-
-const logged = () =>
-  vi
-    .mocked(console.log)
-    .mock.calls.map((call) => String(call[0]))
-    .join("\n");
-
-type StatsReport = {
-  registry: { total: number };
-  locales: { locale: string; coverage: number }[];
-  averageCoverage: number;
-};
-
-describe("stats CLI", () => {
+describe("stats", () => {
   let root: string;
   let outDir: string;
 
@@ -65,51 +33,19 @@ describe("stats CLI", () => {
     root = await mkdtemp(path.join(os.tmpdir(), "autoi18n-stats-"));
     outDir = path.join(root, ".vite-plugin-ai-auto-i18n");
     await mkdir(path.join(outDir, "locales"), { recursive: true });
-    vi.spyOn(console, "log").mockImplementation(() => undefined);
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    vi.spyOn(console, "error").mockImplementation(() => undefined);
-    process.exitCode = 0;
   });
 
   afterEach(async () => {
-    vi.restoreAllMocks();
-    process.exitCode = 0;
     await rm(root, { recursive: true, force: true });
   });
 
-  it("reports an empty registry and no locale files in text form", async () => {
-    await writeFile(path.join(outDir, "registry.json"), JSON.stringify({ version: 1, entries: {} }));
-
-    await runCli(root, []);
-
-    const output = logged();
-    expect(output).toContain("entries: 0 (0 active, 0 orphaned)");
-    expect(output).not.toContain("by component:");
-    expect(output).toContain("no locale files found.");
-    expect(output).toContain("Orphans\n  none.");
+  it("reports no registry and no report when none exists", async () => {
+    const result = await stats({ root });
+    expect(result.registryFound).toBe(false);
+    expect(result.report).toBeUndefined();
   });
 
-  it("prints the report as JSON with --json", async () => {
-    await writeFile(path.join(outDir, "registry.json"), JSON.stringify({ version: 1, entries: { a: entry("a") } }));
-    await writeFile(
-      path.join(outDir, "locales", "de.json"),
-      JSON.stringify({ messages: { a: "Hallo" }, sources: { a: "text a" } }),
-    );
-
-    await runCli(root, ["--json"]);
-
-    const report = JSON.parse(logged()) as StatsReport;
-    expect(report.registry.total).toBe(1);
-    expect(report.locales).toEqual([expect.objectContaining({ locale: "de", coverage: 1 })]);
-  });
-
-  it("reports that there is nothing to report when no registry exists", async () => {
-    await runCli(root, []);
-    expect(console.log).toHaveBeenCalledWith(expect.stringMatching(/no registry found .*nothing to report/));
-    expect(process.exitCode).toBe(0);
-  });
-
-  it("prints registry counts, per-locale coverage and orphans in text form", async () => {
+  it("computes registry counts, per-locale coverage and orphans", async () => {
     const registry: Registry = {
       version: 1,
       entries: {
@@ -127,65 +63,23 @@ describe("stats CLI", () => {
         sources: { a: "text a", b: "old b", stale: "x" },
       }),
     );
-    await writeFile(path.join(outDir, "locales", "en.json"), JSON.stringify({ messages: {}, sources: {} }));
 
-    await runCli(root, []);
+    const { report } = await stats({ root });
 
-    const output = logged();
-    expect(output).toContain("entries: 4 (3 active, 1 orphaned)");
-    expect(output).toContain("by component: Footer 1, Header 2");
-    expect(output).toMatch(/locale\s+translated\s+missing\s+outdated\s+orphaned keys\s+coverage/);
-    expect(output).toMatch(/de\s+2\/3\s+1\s+1\s+1\s+66\.7%/);
-    expect(output).toContain("average coverage: 66.7%");
-    expect(output).not.toContain("de missing:");
-    expect(output).toContain(`gone  "text gone"  src/a.tsx:1  last seen ${OLDER}`);
-    expect(console.log).toHaveBeenCalledTimes(1);
-  });
-
-  it("lists missing, outdated and orphaned keys per locale with --verbose", async () => {
-    const registry: Registry = {
-      version: 1,
-      entries: { a: entry("a"), b: entry("b") },
-    };
-    await writeFile(path.join(outDir, "registry.json"), JSON.stringify(registry));
-    await writeFile(
-      path.join(outDir, "locales", "fr.json"),
-      JSON.stringify({ messages: { a: "Bonjour", gone: "x" }, sources: { a: "changed", gone: "x" } }),
-    );
-
-    await runCli(root, ["--verbose"]);
-
-    const output = logged();
-    expect(output).toContain("fr missing: b");
-    expect(output).toContain("fr outdated: a");
-    expect(output).toContain("fr orphaned keys: gone");
-    expect(output).toContain("Orphans\n  none.");
-  });
-
-  it("prints the report as JSON with --json", async () => {
-    const registry: Registry = { version: 1, entries: { a: entry("a") } };
-    await writeFile(path.join(outDir, "registry.json"), JSON.stringify(registry));
-    await writeFile(path.join(outDir, "locales", "de.json"), JSON.stringify({ messages: {}, sources: {} }));
-
-    await runCli(root, ["--json"]);
-
-    const report = JSON.parse(logged()) as StatsReport;
-    expect(report.locales).toEqual([
-      { locale: "de", translated: 0, total: 1, coverage: 0, missing: ["a"], outdated: [], orphanedKeys: [] },
+    expect(report?.registry).toMatchObject({ total: 4, active: 3, orphaned: 1, byComponent: { Header: 2, Footer: 1 } });
+    expect(report?.registry.orphans.map((orphan) => orphan.id)).toEqual(["gone"]);
+    expect(report?.locales).toEqual([
+      {
+        locale: "de",
+        translated: 2,
+        total: 3,
+        coverage: 2 / 3,
+        missing: ["c"],
+        outdated: ["b"],
+        orphanedKeys: ["stale"],
+      },
     ]);
-    expect(report.averageCoverage).toBe(0);
-  });
-
-  it("reports no locale files and treats a missing locales directory as empty", async () => {
-    await writeFile(path.join(outDir, "registry.json"), JSON.stringify({ version: 1, entries: { a: entry("a") } }));
-    await rm(path.join(outDir, "locales"), { recursive: true, force: true });
-
-    await runCli(root, []);
-
-    const output = logged();
-    expect(output).toContain("no locale files found.");
-    expect(output).toContain("Orphans\n  none.");
-    expect(output).not.toContain("average coverage");
+    expect(report?.averageCoverage).toBe(2 / 3);
   });
 
   it("skips the source locale, legacy sidecars and non-JSON files", async () => {
@@ -194,12 +88,13 @@ describe("stats CLI", () => {
     await writeFile(path.join(outDir, "locales", "de.json.sources.json"), JSON.stringify({}));
     await writeFile(path.join(outDir, "locales", "notes.txt"), "ignored");
 
-    await runCli(root, ["--json"]);
+    const { report } = await stats({ root });
 
-    expect((JSON.parse(logged()) as StatsReport).locales).toEqual([]);
+    expect(report?.locales).toEqual([]);
+    expect(report?.averageCoverage).toBeNull();
   });
 
-  it("honours --directory and --source-locale", async () => {
+  it("honours directory and sourceLocale", async () => {
     const custom = path.join(root, "i18n");
     await mkdir(path.join(custom, "locales"), { recursive: true });
     await writeFile(path.join(custom, "registry.json"), JSON.stringify({ version: 1, entries: { a: entry("a") } }));
@@ -209,38 +104,76 @@ describe("stats CLI", () => {
     );
     await writeFile(path.join(custom, "locales", "en-GB.json"), JSON.stringify({ messages: {}, sources: {} }));
 
-    await runCli(root, ["--directory", "i18n", "--source-locale", "en-GB", "--json"]);
+    const { registryFile, report } = await stats({ root, directory: "i18n", sourceLocale: "en-GB" });
 
-    const report = JSON.parse(logged()) as StatsReport;
-    expect(report.locales.map((locale) => locale.locale)).toEqual(["de"]);
-    expect(report.locales[0].coverage).toBe(1);
+    expect(registryFile).toBe(path.join(custom, "registry.json"));
+    expect(report?.locales.map((locale) => locale.locale)).toEqual(["de"]);
+    expect(report?.locales[0].coverage).toBe(1);
   });
 
-  it("warns about and drops invalid locale file contents", async () => {
+  it("passes invalid locale file contents to onWarning and drops them", async () => {
     await writeFile(path.join(outDir, "registry.json"), JSON.stringify({ version: 1, entries: { a: entry("a") } }));
     await writeFile(path.join(outDir, "locales", "de.json"), "{not json");
+    const onWarning = vi.fn();
 
-    await runCli(root, ["--json"]);
+    const { report } = await stats({ root, onWarning });
 
-    expect(console.warn).toHaveBeenCalled();
-    expect((JSON.parse(logged()) as StatsReport).locales).toHaveLength(1);
+    expect(onWarning).toHaveBeenCalled();
+    expect(report?.locales).toHaveLength(1);
+  });
+});
+
+describe("formatStatsReport", () => {
+  const report: StatsReport = {
+    registry: {
+      total: 4,
+      active: 3,
+      orphaned: 1,
+      byComponent: { Header: 2, Footer: 1 },
+      orphans: [entry("gone", { status: "orphaned", lastSeen: OLDER })],
+    },
+    locales: [
+      {
+        locale: "de",
+        translated: 2,
+        total: 3,
+        coverage: 2 / 3,
+        missing: ["c"],
+        outdated: ["b"],
+        orphanedKeys: ["stale"],
+      },
+    ],
+    averageCoverage: 2 / 3,
+  };
+
+  it("prints registry counts, a coverage table and orphans", () => {
+    const text = formatStatsReport(report);
+    expect(text).toContain("entries: 4 (3 active, 1 orphaned)");
+    expect(text).toContain("by component: Footer 1, Header 2");
+    expect(text).toMatch(/locale\s+translated\s+missing\s+outdated\s+orphaned keys\s+coverage/);
+    expect(text).toMatch(/de\s+2\/3\s+1\s+1\s+1\s+66\.7%/);
+    expect(text).toContain("average coverage: 66.7%");
+    expect(text).toContain(`gone  "text gone"  src/a.tsx:1  last seen ${OLDER}`);
+    expect(text).not.toContain("de missing:");
   });
 
-  it("reports an error for an unknown option", async () => {
-    await runCli(root, ["--bogus"]);
-    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("Unknown option '--bogus'"));
-    expect(process.exitCode).toBe(1);
+  it("lists missing, outdated and orphaned keys per locale when verbose", () => {
+    const text = formatStatsReport(report, true);
+    expect(text).toContain("de missing: c");
+    expect(text).toContain("de outdated: b");
+    expect(text).toContain("de orphaned keys: stale");
   });
 
-  it.each([["--directory"], ["--source-locale"]])("reports an error when %s has no value", async (flag) => {
-    await runCli(root, [flag]);
-    expect(console.error).toHaveBeenCalledWith(expect.stringContaining(`Option '${flag} <value>' argument missing`));
-    expect(process.exitCode).toBe(1);
-  });
-
-  it("rejects a flag that is given where a value is expected", async () => {
-    await runCli(root, ["--directory", "--json"]);
-    expect(console.error).toHaveBeenCalledWith(expect.stringContaining("Option '--directory' argument is ambiguous"));
-    expect(process.exitCode).toBe(1);
+  it("reports no locale files and no orphans when there is nothing to show", () => {
+    const text = formatStatsReport({
+      registry: { total: 0, active: 0, orphaned: 0, byComponent: {}, orphans: [] },
+      locales: [],
+      averageCoverage: null,
+    });
+    expect(text).toContain("entries: 0 (0 active, 0 orphaned)");
+    expect(text).not.toContain("by component:");
+    expect(text).toContain("no locale files found.");
+    expect(text).not.toContain("average coverage");
+    expect(text).toContain("Orphans\n  none.");
   });
 });

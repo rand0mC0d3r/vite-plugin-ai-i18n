@@ -20,13 +20,16 @@
     "type": "git",
     "url": "git+https://github.com/rand0mC0d3r/vite-plugin-ai-i18n.git"
   },
+  "bin": {
+    "vite-i18n": "./dist/cli/bin.js"
+  },
   "files": [
     "dist",
     "llms.txt"
   ],
   "type": "module",
   "sideEffects": [
-    "./dist/cli/*.js"
+    "./dist/cli/bin.js"
   ],
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
@@ -46,6 +49,10 @@
     "./tools": {
       "types": "./dist/runtime/index.d.ts",
       "import": "./dist/runtime/index.js"
+    },
+    "./cli": {
+      "types": "./dist/cli/index.d.ts",
+      "import": "./dist/cli/index.js"
     }
   },
   "scripts": {

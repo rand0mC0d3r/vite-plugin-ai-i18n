@@ -1,6 +1,36 @@
 import { existsSync } from "node:fs";
 import { readdir } from "node:fs/promises";
+import path from "node:path";
 import { parseArgs, type ParseArgsOptionsConfig } from "node:util";
+
+/** The catalogue directory the plugin writes to, relative to the Vite root. */
+export const DEFAULT_CATALOG_DIRECTORY = ".vite-plugin-ai-auto-i18n";
+
+/** Where a project's catalogues are: `root` holds `vite-i18n.config.js` and `directory` is resolved against it. */
+export interface CatalogLocation {
+  /** The Vite root. Defaults to the current working directory. */
+  root?: string;
+  /** The catalogue directory, relative to `root` unless absolute. Defaults to `.vite-plugin-ai-auto-i18n`. */
+  directory?: string;
+}
+
+export interface CatalogOptions extends CatalogLocation {
+  /** Receives a message for each file that cannot be read or has invalid content. Defaults to `console.warn`. */
+  onWarning?: (message: string) => void;
+}
+
+export const consoleWarning = (message: string): void => console.warn(message);
+
+/** The resolved Vite root, the registry file and the locales directory for a catalogue location. */
+export function resolveCatalogLocation(location: CatalogLocation): {
+  root: string;
+  registryFile: string;
+  localesDir: string;
+} {
+  const root = path.resolve(location.root ?? process.cwd());
+  const registryFile = path.resolve(root, location.directory ?? DEFAULT_CATALOG_DIRECTORY, "registry.json");
+  return { root, registryFile, localesDir: path.join(path.dirname(registryFile), "locales") };
+}
 
 /**
  * Parses `--flag` options from a CLI argument list. The flags and their kinds come from `defaults`: a boolean becomes a

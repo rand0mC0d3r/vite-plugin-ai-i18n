@@ -913,6 +913,24 @@ Messages removed from the source are kept as orphans in `registry.json`, so thei
 
 ### Prune CLI
 
+### Command-line tool and programmatic API
+
+The package ships one bin, `vite-i18n`, with three subcommands: `prune`, `stats` and `browse`. Run them from the project with `npx vite-i18n <command>` and the options listed below.
+
+The same functions are exported from `vite-plugin-ai-auto-i18n/cli` for scripts and tooling. They take the options as an object, return data, and never read `process.argv`, set `process.exitCode`, or print on their own:
+
+```ts
+import { listLanguages, prune, stats } from "vite-plugin-ai-auto-i18n/cli";
+
+const result = await prune({ root: process.cwd(), retentionMinutes: 0 });
+const { report } = await stats({ root: process.cwd() });
+const { languages } = await listLanguages({ root: process.cwd() });
+```
+
+`prune` returns the removed entries, the catalogue keys removed per file and the removed locale files. `stats` returns the `StatsReport` (or `undefined` when there is no registry). `formatStatsReport(report, verbose)` renders that report as text. `browse` needs an interactive terminal, so use `listLanguages` for scripts.
+
+### Prune CLI
+
 Prunes orphans without running a build.
 
 ```sh
@@ -933,7 +951,7 @@ bun run prune -- --retention-minutes 1440 --debug
 - The CLI deletes every `locales/*.json` file whose locale is not in the configuration: the `sourceLocale` (default `en`) and the `locales` list in `vite-i18n.config.js`. For example, removing `"ro"` from `locales` deletes `locales/ro.json` on the next prune.
 - The configuration must load. If `vite-i18n.config.js` is missing or invalid, the CLI reports the error and changes nothing.
 - If no registry exists at that path, the CLI says so and changes nothing.
-- Installed packages can run `node node_modules/vite-plugin-ai-auto-i18n/dist/cli/prune.js` with the same options.
+- Installed packages run `npx vite-i18n prune` with the same options.
 
 ### Stats CLI
 
@@ -958,7 +976,7 @@ The report shows:
 - **Per locale:** translated count, coverage percentage, **missing** (no translation), **outdated** (translated from a source that has since changed), and **orphaned** keys (what `prune` would remove).
 - **Orphaned registry entries.**
 
-Installed packages can run `node node_modules/vite-plugin-ai-auto-i18n/dist/cli/stats.js` with the same options.
+Installed packages run `npx vite-i18n stats` with the same options.
 
 ### Browse CLI
 
@@ -985,7 +1003,7 @@ A missing translation shows as `(missing)`. The interactive view needs a termina
 
 Output is coloured only when it goes to a terminal. Progress is green when complete, yellow when partial and red when empty, the two column headings are coloured, missing translations are red italic, the cursor row is inverted, and the target line in the details preview is bold yellow. Set `NO_COLOR` (any non-empty value) or `TERM=dumb` to turn colour off.
 
-Installed packages can run `node node_modules/vite-plugin-ai-auto-i18n/dist/cli/browse.js` with the same options.
+Installed packages run `npx vite-i18n browse` with the same options.
 
 ### Debugging
 

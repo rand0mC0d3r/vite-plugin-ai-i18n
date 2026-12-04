@@ -19,22 +19,21 @@ describe("createInspector", () => {
   const entry = { id: "greeting", location: "/app/page.ts:0" } as RegistryEntry;
 
   it("finds registered IDs and ignores inherited object properties", () => {
-    const inspector = createInspector({ greeting: entry });
+    const inspector = createInspector({ greeting: entry }, dir);
     expect(inspector.entry("greeting")).toBe(entry);
     expect(inspector.entry("constructor")).toBeUndefined();
     expect(inspector.entry("missing")).toBeUndefined();
   });
 
-  it("reads each source file once and keeps the text for later redraws", () => {
-    const file = path.join(dir, "page.ts");
-    writeFileSync(file, "first");
-    const inspector = createInspector({});
-    expect(inspector.readSource(file)).toBe("first");
-    writeFileSync(file, "second");
-    expect(inspector.readSource(file)).toBe("first");
+  it("resolves source files against the root and reads each one once", () => {
+    writeFileSync(path.join(dir, "page.ts"), "first");
+    const inspector = createInspector({}, dir);
+    expect(inspector.readSource("page.ts")).toBe("first");
+    writeFileSync(path.join(dir, "page.ts"), "second");
+    expect(inspector.readSource("page.ts")).toBe("first");
   });
 
   it("returns undefined for a source file that cannot be read", () => {
-    expect(createInspector({}).readSource(path.join(dir, "absent.ts"))).toBeUndefined();
+    expect(createInspector({}, dir).readSource("absent.ts")).toBeUndefined();
   });
 });
