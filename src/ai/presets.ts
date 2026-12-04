@@ -128,3 +128,31 @@ export function local(
   if (model === undefined || model === "") return undefined;
   return new OpenAICompatibleProvider({ baseURL: baseURL ?? LOCAL_BASE_URLS[service], model });
 }
+
+/**
+ * Like {@link hosted}, but takes the values as an object so callers can pass only the variables they read. Returns
+ * `undefined` when `apiKey` is unset or empty.
+ *
+ * @example
+ *   hostedFromEnv(HostedService.Mistral, { apiKey: env.MISTRAL_API_KEY, model: env.MISTRAL_MODEL });
+ */
+export function hostedFromEnv<S extends HostedService>(
+  service: S,
+  vars: { apiKey?: string; model?: string },
+): HostedProvider<S> | undefined {
+  return hosted(service, vars.apiKey, vars.model);
+}
+
+/**
+ * Like {@link local}, but takes the values as an object so callers can pass only the variables they read. Returns
+ * `undefined` when `model` is unset or empty.
+ *
+ * @example
+ *   localFromEnv(LocalService.Ollama, { model: env.OLLAMA_MODEL, baseURL: env.OLLAMA_BASE_URL });
+ */
+export function localFromEnv(
+  service: LocalService,
+  vars: { model?: string; baseURL?: string },
+): OpenAICompatibleProvider | undefined {
+  return local(service, vars.model, vars.baseURL);
+}

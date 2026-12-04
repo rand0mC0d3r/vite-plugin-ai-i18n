@@ -808,17 +808,21 @@ Example: `new GeminiProvider({ apiKey: env.GEMINI_API_KEY!, model: "gemini-3.5-f
 
 ### Helpers for named provider maps
 
-Instead of writing `env.X ? new Provider(...) : undefined` for each service, use the helpers exported from the package. Each returns `undefined` when its credentials are missing, so the entry is skipped. They take values, not environment names, so the library still reads no environment variables.
+Instead of writing `env.X ? new Provider(...) : undefined` for each service, use the helpers exported from the package. Each returns `undefined` when its credentials are missing, so the entry is skipped. They take values, not environment names, so the library still reads no environment variables and never receives the whole `env` object: you pick the keys and pass only those values.
 
-| Helper                                    | Enum                                            | Enabled by                   | Returns                                                              |
-| ----------------------------------------- | ----------------------------------------------- | ---------------------------- | -------------------------------------------------------------------- |
-| `hosted(HostedService.X, apiKey, model?)` | `HostedService` (Anthropic and Gemini included) | `apiKey`                     | `AnthropicProvider`, `GeminiProvider`, or `OpenAICompatibleProvider` |
-| `local(LocalService.X, model, baseURL?)`  | `LocalService`                                  | `model` (you have loaded it) | `OpenAICompatibleProvider`                                           |
+| Helper                                              | Enum                                            | Enabled by                   | Returns                                                              |
+| --------------------------------------------------- | ----------------------------------------------- | ---------------------------- | -------------------------------------------------------------------- |
+| `hosted(HostedService.X, apiKey, model?)`           | `HostedService` (Anthropic and Gemini included) | `apiKey`                     | `AnthropicProvider`, `GeminiProvider`, or `OpenAICompatibleProvider` |
+| `local(LocalService.X, model, baseURL?)`            | `LocalService`                                  | `model` (you have loaded it) | `OpenAICompatibleProvider`                                           |
+| `hostedFromEnv(HostedService.X, { apiKey, model })` | `HostedService`                                 | `apiKey`                     | Same as `hosted`                                                     |
+| `localFromEnv(LocalService.X, { model, baseURL })`  | `LocalService`                                  | `model`                      | Same as `local`                                                      |
+
+The `*FromEnv` helpers are `hosted` and `local` with the values passed as an object, so you can pass only the variables you read.
 
 ```js
 // vite-i18n.config.js
 import { loadEnv } from "vite";
-import { hosted, HostedService, local, LocalService } from "vite-plugin-ai-auto-i18n";
+import { hosted, hostedFromEnv, HostedService, local, localFromEnv, LocalService } from "vite-plugin-ai-auto-i18n";
 
 export default ({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
@@ -828,7 +832,8 @@ export default ({ mode }) => {
       primary: env.PRIMARY_PROVIDER || undefined,
       mistral: hosted(HostedService.Mistral, env.MISTRAL_API_KEY, env.MISTRAL_MODEL),
       ollama: local(LocalService.Ollama, env.OLLAMA_MODEL, env.OLLAMA_BASE_URL),
-      anthropic: hosted(HostedService.Anthropic, env.ANTHROPIC_API_KEY, env.ANTHROPIC_MODEL),
+      anthropic: hostedFromEnv(HostedService.Anthropic, { apiKey: env.ANTHROPIC_API_KEY, model: env.ANTHROPIC_MODEL }),
+      llamacpp: localFromEnv(LocalService.LlamaCpp, { model: env.LLAMACPP_MODEL, baseURL: env.LLAMACPP_BASE_URL }),
     },
   };
 };

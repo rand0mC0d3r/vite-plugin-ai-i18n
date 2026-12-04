@@ -21,8 +21,5 @@ export default defineConfig({
       },
     ],
   },
-  plugins: [
-    autoI18n(),
-    react(),
-  ],
+  plugins: [autoI18n(), react()],
 });

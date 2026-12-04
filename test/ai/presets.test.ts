@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AnthropicProvider } from "../../src/ai/anthropic.js";
 import { GeminiProvider } from "../../src/ai/gemini.js";
 import { OpenAICompatibleProvider } from "../../src/ai/openai.js";
-import { hosted, HostedService, local, LocalService } from "../../src/ai/presets.js";
+import { hosted, hostedFromEnv, HostedService, local, localFromEnv, LocalService } from "../../src/ai/presets.js";
 import type { TranslationRequest } from "../../src/types.js";
 
 const request: TranslationRequest = { id: "a", source: "Save", context: "" };
@@ -28,7 +28,10 @@ describe("provider presets", () => {
     fetchMock = vi.fn().mockImplementation(() => Promise.resolve(chatResponse()));
     vi.stubGlobal("fetch", fetchMock);
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+  });
 
   it("skips hosted and local services without a key or model", () => {
     expect(hosted(HostedService.Mistral, undefined)).toBeUndefined();
@@ -62,5 +65,26 @@ describe("provider presets", () => {
     expect(hosted(HostedService.Anthropic, "key")).toBeInstanceOf(AnthropicProvider);
     expect(hosted(HostedService.Gemini, "key", "gemini-test")).toBeInstanceOf(GeminiProvider);
     expect(hosted(HostedService.Mistral, "key")).toBeInstanceOf(OpenAICompatibleProvider);
+  });
+
+  it("skips hosted services whose key is missing or empty, even with a model", () => {
+    expect(hostedFromEnv(HostedService.Mistral, {})).toBeUndefined();
+    expect(hostedFromEnv(HostedService.Mistral, { apiKey: "", model: "m" })).toBeUndefined();
+  });
+
+  it("uses the hosted model override from the given values", async () => {
+    const provider = must(hostedFromEnv(HostedService.Mistral, { apiKey: "key", model: "mistral-large-latest" }));
+    await provider.translate(input);
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect((JSON.parse(init.body as string) as { model: string }).model).toBe("mistral-large-latest");
+  });
+
+  it("skips local runtimes without a model and uses the given base URL", async () => {
+    expect(localFromEnv(LocalService.Ollama, { baseURL: "http://gpu-box:11434/v1" })).toBeUndefined();
+
+    await must(
+      localFromEnv(LocalService.Ollama, { model: "qwen2.5:7b", baseURL: "http://gpu-box:11434/v1" }),
+    ).translate(input);
+    expect((fetchMock.mock.calls[0] as [string])[0]).toBe("http://gpu-box:11434/v1/chat/completions");
   });
 });
