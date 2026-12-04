@@ -7,9 +7,9 @@ import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vite
 import { OpenAICompatibleProvider } from "../src/ai/openai.js";
 import { extractMessages } from "../src/compiler/extract.js";
 import { pruneOrphans, reconcile } from "../src/identity/registry.js";
-import autoI18n from "../src/index.js";
 import { readJsonFile } from "../src/io/files.js";
 import { loadRegistry, readLocaleFile } from "../src/io/store.js";
+import { createAutoI18nPlugin } from "../src/plugin.js";
 import type { ExtractedMessage, Registry, TranslationRequest } from "../src/types.js";
 
 const request = (id: string, source = "Save"): TranslationRequest => ({ id, source, context: "" });
@@ -260,25 +260,36 @@ describe("corrupt file handling", () => {
 });
 
 describe("locale configuration", () => {
+  // Stands in for vite-i18n.config.js. Validation runs in the config hook, so `configure` runs that hook.
+  const autoI18n = (options: unknown) => createAutoI18nPlugin(() => options);
+  const configure = (options: unknown) => {
+    const plugin = autoI18n(options) as unknown as {
+      config: (c: { root: string }, env: { command: string; mode: string }) => void;
+    };
+    plugin.config({ root: process.cwd() }, { command: "build", mode: "test" });
+  };
+
   it("rejects a locale that is not configured", () => {
     const plugin = autoI18n({
       locales: ["en", "de"],
       locale: "fr",
       provider: { translate: () => Promise.resolve({}) },
     }) as unknown as {
+      config: (c: { root: string }, env: { command: string; mode: string }) => void;
       configResolved: (c: { root: string; command: string }) => void;
     };
+    plugin.config({ root: process.cwd() }, { command: "build", mode: "test" });
     expect(() => plugin.configResolved({ root: process.cwd(), command: "build" })).toThrow(/"fr"/);
   });
 
-  it("rejects malformed options when the plugin is created", () => {
-    expect(() => autoI18n({ locales: ["de"], localeConcurrency: NaN })).toThrow(/invalid options.*localeConcurrency/);
-    expect(() => autoI18n({ locales: "de" } as never)).toThrow(/invalid options.*locales/);
+  it("rejects malformed options when the config hook runs", () => {
+    expect(() => configure({ locales: ["de"], localeConcurrency: NaN })).toThrow(/invalid options.*localeConcurrency/);
+    expect(() => configure({ locales: "de" })).toThrow(/invalid options.*locales/);
   });
 
   it("rejects locale values that are not BCP 47 tags, since they become file names", () => {
-    expect(() => autoI18n({ locales: ["../../package"] })).toThrow(/invalid options.*locales/);
-    expect(() => autoI18n({ locales: ["en"], sourceLocale: "../x" })).toThrow(/invalid options.*sourceLocale/);
-    expect(() => autoI18n({ locales: ["zh-Hant-TW", "en-US-u-ca-buddhist"] })).not.toThrow();
+    expect(() => configure({ locales: ["../../package"] })).toThrow(/invalid options.*locales/);
+    expect(() => configure({ locales: ["en"], sourceLocale: "../x" })).toThrow(/invalid options.*sourceLocale/);
+    expect(() => configure({ locales: ["zh-Hant-TW", "en-US-u-ca-buddhist"] })).not.toThrow();
   });
 });

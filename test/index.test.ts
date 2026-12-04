@@ -6,10 +6,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { extractMessages } from "../src/compiler/extract.js";
 import { transformSource } from "../src/compiler/transform.js";
-import autoI18n, { OpenAICompatibleProvider } from "../src/index.js";
+import { OpenAICompatibleProvider } from "../src/index.js";
+import { createAutoI18nPlugin } from "../src/plugin.js";
 import { createLocaleLoader, resolveLocale } from "../src/runtime/index.js";
 import type { ResolvedMessage, TranslationProvider, TranslationRequest } from "../src/types.js";
 import { createRuntimeModule } from "../src/virtual/runtime.js";
+
+// Stands in for vite-i18n.config.js: the options are handed straight to the plugin's config hook.
+const autoI18n = (options: unknown) => createAutoI18nPlugin(() => options);
 
 const SOURCE = `import { t } from "virtual:vite-plugin-ai-auto-i18n";\nexport function App() { return <button title={t("Save the file")}>{t("Save")}</button>; }\n`;
 
@@ -225,9 +229,11 @@ describe("autoI18n build hook", () => {
 
   async function runBuild(plugin: ReturnType<typeof autoI18n>) {
     const hooks = plugin as unknown as {
+      config: (c: { root: string }, env: { command: string; mode: string }) => void;
       configResolved: (c: { root: string }) => void;
       buildStart: (this: unknown) => Promise<void>;
     };
+    hooks.config({ root }, { command: "build", mode: "test" });
     hooks.configResolved({ root });
     await hooks.buildStart.call({
       info() {},
@@ -291,10 +297,12 @@ describe("autoI18n build hook", () => {
     const errors: string[] = [];
     const logger = { info() {}, warn() {}, error: (message: string) => errors.push(message) };
     const hooks = plugin as unknown as {
+      config: (c: { root: string }, env: { command: string; mode: string }) => void;
       configResolved: (c: { root: string; logger: unknown }) => void;
       buildStart: (this: unknown) => Promise<void>;
       handleHotUpdate: (context: { file: string }) => Promise<unknown>;
     };
+    hooks.config({ root }, { command: "build", mode: "test" });
     hooks.configResolved({ root, logger });
     await hooks.buildStart.call({
       info() {},
@@ -319,6 +327,7 @@ describe("autoI18n build hook", () => {
 
 describe("plugin hooks", () => {
   type Hooks = {
+    config: (this: unknown, userConfig: { root: string }, env: { command: string; mode: string }) => void;
     resolveId: (this: unknown, id: string) => unknown;
     load: (this: unknown, id: string) => unknown;
   };
@@ -326,13 +335,17 @@ describe("plugin hooks", () => {
 
   it("resolves and loads the runtime module, and leaves other ids alone", () => {
     const hooks = autoI18n({ locales: ["en", "de"], provider: noopProvider }) as unknown as Hooks;
+    hooks.config({ root: process.cwd() }, { command: "build", mode: "test" });
     expect(hooks.resolveId.call({}, "virtual:vite-plugin-ai-auto-i18n")).toBe("\0virtual:vite-plugin-ai-auto-i18n");
     expect(hooks.resolveId.call({}, "/app/src/App.tsx")).toBeUndefined();
     expect(hooks.load.call({}, "\0virtual:vite-plugin-ai-auto-i18n")).toContain("export");
     expect(hooks.load.call({}, "/app/src/App.tsx")).toBeUndefined();
   });
 
-  it("names the options path in the error when the whole options value is invalid", () => {
-    expect(() => autoI18n("nope" as never)).toThrow(/invalid options \(options:/);
+  it("names the config file in the error when the options value is not an object", () => {
+    const hooks = autoI18n("nope") as unknown as { config: (c: { root: string }, env: unknown) => void };
+    expect(() => hooks.config({ root: process.cwd() }, { command: "build", mode: "test" })).toThrow(
+      /invalid options in vite-i18n\.config\.js/,
+    );
   });
 });

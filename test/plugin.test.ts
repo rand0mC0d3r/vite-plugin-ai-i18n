@@ -6,8 +6,12 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { RUNTIME_MODULE } from "../src/compiler/transform.js";
-import autoI18n, { type AutoI18nOptions, PartialTranslationError } from "../src/index.js";
+import { type AutoI18nOptions, PartialTranslationError } from "../src/index.js";
+import { createAutoI18nPlugin } from "../src/plugin.js";
 import type { TranslationProvider, TranslationRequest } from "../src/types.js";
+
+// Stands in for vite-i18n.config.js: the options are handed straight to the plugin's config hook.
+const autoI18n = (options: unknown) => createAutoI18nPlugin(() => options);
 
 const IMPORT = `import { t } from "virtual:vite-plugin-ai-auto-i18n";\n`;
 const SOURCE = `${IMPORT}export function App() { return <button title={t("Save the file")}>{t("Save")}</button>; }\n`;
@@ -28,6 +32,7 @@ interface FakeServer {
 }
 
 interface Hooks {
+  config(userConfig: { root: string }, env: { command: string; mode: string }): void;
   configResolved(config: Record<string, unknown>): void;
   buildStart(this: Ctx): Promise<void>;
   transform(this: Ctx, code: string, id: string): Promise<{ code: string; map: unknown } | null>;
@@ -88,6 +93,7 @@ describe("autoI18n plugin", () => {
 
   function start(options: AutoI18nOptions, command: "build" | "serve" = "build", sourcemap = false): Hooks {
     const plugin = autoI18n(options) as unknown as Hooks;
+    plugin.config({ root }, { command, mode: "test" });
     plugin.configResolved({ root, command, logger, build: { sourcemap } });
     return plugin;
   }
@@ -248,6 +254,7 @@ describe("autoI18n plugin", () => {
   it("rejects a selected locale that is not in the configured list", () => {
     process.env["AUTOI18N_LOCALE"] = "xx";
     const plugin = autoI18n({ locales: ["en", "de"] }) as unknown as Hooks;
+    plugin.config({ root }, { command: "build", mode: "test" });
     expect(() => plugin.configResolved({ root, command: "build", logger })).toThrow(
       /"xx" is not one of the configured locales/,
     );
@@ -387,6 +394,34 @@ describe("autoI18n plugin", () => {
         moduleGraph: { getModuleById: vi.fn(() => ({ id: "runtime" })), invalidateModule: vi.fn() },
       };
     }
+
+    it("restarts the dev server when vite-i18n.config.js changes, and ignores other files", () => {
+      const hooks = start({ locales: ["en", "de"], provider: fakeProvider() }, "serve");
+      const restart = vi.fn(() => Promise.resolve());
+      const dev = { ...server(), restart };
+      hooks.configureServer(dev);
+
+      dev.handlers["change"](srcFile());
+      expect(restart).not.toHaveBeenCalled();
+
+      dev.handlers["change"](path.join(root, "vite-i18n.config.js"));
+      expect(restart).toHaveBeenCalledTimes(1);
+    });
+
+    it("logs an error when the dev server cannot restart after the options file changes", async () => {
+      const hooks = start({ locales: ["en", "de"], provider: fakeProvider() }, "serve");
+      const restart = vi.fn(() => Promise.reject(new Error("port in use")));
+      const dev = { ...server(), restart };
+      hooks.configureServer(dev);
+
+      dev.handlers["change"](path.join(root, "vite-i18n.config.js"));
+      await vi.waitFor(() =>
+        expect(logger.error).toHaveBeenCalledWith(
+          expect.stringContaining("could not restart after vite-i18n.config.js"),
+        ),
+      );
+      expect(logger.error).toHaveBeenCalledWith(expect.stringContaining("port in use"));
+    });
 
     it("pushes fresh catalogues after a source file is added", async () => {
       await writeFile(srcFile(), SOURCE);

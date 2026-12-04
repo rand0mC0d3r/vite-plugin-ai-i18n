@@ -13,7 +13,7 @@ import { hashContent } from "./io/files.js";
 import { type ExtractionCacheEntry, IndexState, sameCatalog } from "./io/state.js";
 import { type LocaleFile, localeFilePath } from "./io/store.js";
 import { pluginMessage } from "./messages.js";
-import type { AutoI18nOptions } from "./options.js";
+import { type AutoI18nOptions, CONFIG_FILE_NAME } from "./options.js";
 import type { Catalog, ExtractedMessage } from "./types.js";
 
 /** Default source globs scanned for translatable text. */
@@ -48,6 +48,7 @@ async function removeLegacySidecars(outDir: string, locales: string[]): Promise<
  */
 export class Syncer {
   readonly sourceLocale: string;
+  readonly locales: string[];
   readonly delivery: "build" | "runtime";
   readonly state = new IndexState();
   /** Resolved once, so an invalid provider fails at startup. Fallback warnings go to the sync that is running. */
@@ -63,6 +64,7 @@ export class Syncer {
 
   constructor(private readonly options: AutoI18nOptions) {
     this.sourceLocale = options.sourceLocale ?? "en";
+    this.locales = options.locales;
     this.directory = options.directory ?? ".vite-plugin-ai-auto-i18n";
     this.delivery = options.delivery ?? "build";
     this.debug = options.debug ?? false;
@@ -110,7 +112,7 @@ export class Syncer {
 
   // With build delivery and an explicit locale (for example one CI matrix job), only that catalogue is needed.
   private localesToTranslate(): string[] {
-    const others = this.options.locales.filter((x) => x !== this.sourceLocale);
+    const others = this.locales.filter((x) => x !== this.sourceLocale);
     const explicit = this.explicitLocale();
     if (this.delivery === "build" && explicit !== undefined && explicit !== "" && !this.isServing())
       return others.filter((x) => x === explicit);
@@ -160,13 +162,18 @@ export class Syncer {
   private reportLocales(report: Reporter, result: BuildResult): void {
     for (const [locale, translation] of result.locales) {
       if (translation.requested > 0 && !this.provider && this.options.failOnMissingProvider === true) {
-        report.error(`Missing ${translation.requested} ${locale} translations and no provider is configured.`);
+        report.error(
+          `Missing ${translation.requested} ${locale} translations and no provider is configured. Add a provider to ${CONFIG_FILE_NAME}, for example provider: hosted(HostedService.OpenAI, apiKey), or set failOnMissingProvider to false.`,
+        );
       }
       if (translation.untranslated) {
         const log = this.provider ? report.warn : report.info;
+        const hint = this.provider
+          ? ""
+          : ` No provider is configured; add one to ${CONFIG_FILE_NAME} to translate them.`;
         log(
           pluginMessage(
-            `${translation.untranslated} ${locale} messages have no translation and fall back to the source text.`,
+            `${translation.untranslated} ${locale} messages have no translation and fall back to the source text.${hint}`,
           ),
         );
       }
@@ -231,7 +238,7 @@ export class Syncer {
     await state.writeLocale(localeFilePath(outDir, sourceLocale), result.sourceFile);
     // Sidecars from pre-merge builds only need deleting once; later syncs cannot recreate them.
     if (!state.legacySidecarsRemoved) {
-      await removeLegacySidecars(outDir, [sourceLocale, ...this.options.locales]);
+      await removeLegacySidecars(outDir, [sourceLocale, ...this.locales]);
       state.legacySidecarsRemoved = true;
     }
 
@@ -256,9 +263,7 @@ export class Syncer {
     }
     state.extractions = nextExtractions;
     state.catalogs = nextCatalogs;
-    state.catalogFiles = Object.fromEntries(
-      this.options.locales.map((locale) => [locale, localeFilePath(outDir, locale)]),
-    );
+    state.catalogFiles = Object.fromEntries(this.locales.map((locale) => [locale, localeFilePath(outDir, locale)]));
 
     this.reportLocales(report, result);
 

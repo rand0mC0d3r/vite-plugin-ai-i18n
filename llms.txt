@@ -11,8 +11,8 @@ When asked to add translations to a project that uses this plugin, follow these 
 1. Install the dev dependency with the project's package manager:
    - `npm install -D vite-plugin-ai-auto-i18n`, `pnpm add -D ...`, `yarn add -D ...`, or `bun add -D ...`.
    - Or run `node install-autoi18n.mjs` (copy `scripts/install-autoi18n.mjs` into the project root first). It installs, git-ignores `.env.local`, and creates a template `.env.local`.
-2. Keep API keys out of git. Put them in `.env.local` and make sure `.gitignore` lists it (the install script adds it). Never write a key into `vite.config.ts` or any tracked file.
-3. Add `autoI18n({...})` to the `plugins` array in `vite.config.ts`.
+2. Keep API keys out of git. Put them in `.env.local` and make sure `.gitignore` lists it (the install script adds it). Never write a key into `vite-i18n.config.js`, `vite.config.ts`, or any tracked file. Read keys from the environment with `loadEnv`.
+3. Create `vite-i18n.config.js` in the project root with the plugin options as its default export (see Minimal configuration). Add `autoI18n()` with no arguments to the `plugins` array in `vite.config.ts`. Do not pass options to `autoI18n()`: it throws if it receives any.
 4. Wrap each user-facing string literal in `t("...")`, imported from `virtual:vite-plugin-ai-auto-i18n`: `t("Save")`. Only these calls are extracted. JSX text and attributes are not translated unless they are wrapped in `t()`.
 5. Run `npx vite build` (or `bun run build`). This creates `.vite-plugin-ai-auto-i18n/` with `registry.json` and `locales/<locale>.json`. . Commit `.vite-plugin-ai-auto-i18n/` so later builds reuse existing translations and do not re-request them.
 6. Check progress with `node node_modules/vite-plugin-ai-auto-i18n/dist/cli/stats.js --directory .vite-plugin-ai-auto-i18n`.
@@ -21,28 +21,35 @@ Do not hand-edit `.vite-plugin-ai-auto-i18n/registry.json`. Do not write runtime
 
 ## Minimal configuration
 
+All options go in `vite-i18n.config.js`. The default export is an object, or a function that receives `{ mode }` and returns one.
+
+```js
+// vite-i18n.config.js
+import { loadEnv } from "vite";
+import { hosted, HostedService } from "vite-plugin-ai-auto-i18n";
+
+export default ({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), ""); // reads .env.local
+  return {
+    locales: ["en", "de", "fr"],
+    sourceLocale: "en",
+    provider: { openai: hosted(HostedService.OpenAI, env.OPENAI_API_KEY) },
+  };
+};
+```
+
 ```ts
 // vite.config.ts
 import react from "@vitejs/plugin-react";
-import { defineConfig, loadEnv } from "vite";
-import autoI18n, { hosted, HostedService } from "vite-plugin-ai-auto-i18n";
+import { defineConfig } from "vite";
+import autoI18n from "vite-plugin-ai-auto-i18n";
 
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, process.cwd(), ""); // reads .env.local
-  return {
-    plugins: [
-      autoI18n({
-        locales: ["en", "de", "fr"],
-        sourceLocale: "en",
-        provider: { openai: hosted(HostedService.OpenAI, env.OPENAI_API_KEY) },
-      }),
-      react(),
-    ],
-  };
+export default defineConfig({
+  plugins: [autoI18n(), react()], // no arguments: options come from vite-i18n.config.js
 });
 ```
 
-`locales` is required. The source locale is never translated, so including it is harmless.
+`locales` is required. The source locale is never translated, so including it is harmless. A missing or invalid `vite-i18n.config.js` fails the build with a message that says what to add or fix. Unknown option names are rejected.
 
 ## Delivery modes
 
@@ -84,7 +91,7 @@ const items = [{ label: t("Shared with your team") }, { label: "Private" }]; // 
 - Not translated: JSX text and attributes, `href`, template literals, unmarked JS strings, Markdown, server-rendered content, rich-text components. Everything not wrapped in `t()` stays in the source language.
 - Runtime delivery: keep `t()` calls inside a component or function, not at module level, so the active locale is known at render time.
 
-## Plugin options
+## Plugin options (`vite-i18n.config.js`)
 
 | Option                   | Default                                 | Meaning                                                                                                |
 | ------------------------ | --------------------------------------- | ------------------------------------------------------------------------------------------------------ |

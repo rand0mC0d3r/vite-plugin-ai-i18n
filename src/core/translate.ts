@@ -1,5 +1,5 @@
 import { debugLog } from "../debug.js";
-import { PartialTranslationError } from "../errors.js";
+import { isPartialTranslationError } from "../errors.js";
 import { keepsArguments } from "../icu.js";
 import { type LocaleFile, pruneLocaleFile } from "../io/store.js";
 import type { Catalog, TranslationProvider, TranslationRequest } from "../types.js";
@@ -57,7 +57,7 @@ export async function translateLocale(input: LocaleTranslationInput): Promise<Lo
     try {
       translated = await provider.translate({ sourceLocale, targetLocale: locale, messages: missing });
     } catch (error) {
-      if (!(error instanceof PartialTranslationError)) throw error;
+      if (!isPartialTranslationError(error)) throw error;
       translated = error.partial;
       failed = error.failed;
       failure = error.message;

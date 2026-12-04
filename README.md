@@ -12,7 +12,7 @@
 The plugin extracts the strings passed to the exposed functions (like `t()`, `tt()`, `tauto()`, and `tpick()`), assigns stable IDs, and translates them with your chosen AI provider. Use the build or runtime delivery mode to get localized bundles.
 
 - Life is short, write anywhere, from root context to nested components.
-- Configure Vite with the plugin in your `vite.config.ts` file. Add an AI key, configure the target languages and let it happen.
+- Configure Vite with the plugin in `vite.config.ts`, and put the options in `vite-i18n.config.js`. Add an AI key, configure the target languages and let it happen.
 - Wrap your user-facing strings simply with `t()` and that's it.
 
 **Imports** - _Use as needed_:
@@ -388,38 +388,49 @@ Put the key in `.env.local` and keep that file out of git:
 
 ### 3️⃣ Configure Vite
 
-Add the plugin to `vite.config.ts`. `loadEnv` reads `.env.local` for the config file:
+All plugin options go in a `vite-i18n.config.js` file next to `vite.config.ts`. `vite.config.ts` only calls `autoI18n()`, with no arguments. The config file can export an object, or a function that receives `{ mode }` and returns one. `loadEnv` reads `.env.local` for the config file:
 
-```ts
-import react from "@vitejs/plugin-react";
-import { defineConfig, loadEnv } from "vite";
-import autoI18n, { AnthropicProvider, OpenAICompatibleProvider } from "vite-plugin-ai-auto-i18n";
+```js
+// vite-i18n.config.js
+import { loadEnv } from "vite";
+import { AnthropicProvider, OpenAICompatibleProvider } from "vite-plugin-ai-auto-i18n";
 
-export default defineConfig(({ mode }) => {
+export default ({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
 
   return {
-    plugins: [
-      autoI18n({
-        locales: ["en", "de", "fr"],
-        sourceLocale: "en",
-        provider: {
-          primary: "anthropic",
-          anthropic: new AnthropicProvider({
-            apiKey: env.ANTHROPIC_API_KEY!,
-            model: "claude-haiku-5-5",
-          }),
-          openai: new OpenAICompatibleProvider({
-            apiKey: env.OPENAI_API_KEY!,
-            model: "gpt-4.1-mini",
-          }),
-        },
+    locales: ["en", "de", "fr"],
+    sourceLocale: "en",
+    provider: {
+      primary: "anthropic",
+      anthropic: new AnthropicProvider({
+        apiKey: env.ANTHROPIC_API_KEY,
+        model: "claude-haiku-5-5",
       }),
-      react(), // in runtime delivery, keep autoI18n before the React plugin
-    ],
+      openai: new OpenAICompatibleProvider({
+        apiKey: env.OPENAI_API_KEY,
+        model: "gpt-4.1-mini",
+      }),
+    },
   };
+};
+```
+
+```ts
+// vite.config.ts
+import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+import autoI18n from "vite-plugin-ai-auto-i18n";
+
+export default defineConfig({
+  plugins: [
+    autoI18n(), // reads vite-i18n.config.js
+    react(), // in runtime delivery, keep autoI18n before the React plugin
+  ],
 });
 ```
+
+If `vite-i18n.config.js` is missing or invalid, the build stops with a message that says what to add or fix. Unknown option names are rejected, so a typo such as `provder` for `provider` shows up immediately.
 
 ### 4️⃣ Commit the generated files
 
@@ -438,7 +449,7 @@ import { t } from "virtual:vite-plugin-ai-auto-i18n";
 Two files help an AI coding agent set the plugin up in your project:
 
 - [llms.txt](./llms.txt): a reference written for LLMs. It is also shipped in the npm package, so agents can read `node_modules/vite-plugin-ai-auto-i18n/llms.txt`.
-- [scripts/install-autoi18n.mjs](./scripts/install-autoi18n.mjs): a dependency-free Node script. Copy it into your repository and run `node install-autoi18n.mjs`. It installs the package with your package manager, adds `.env.local` to `.gitignore`, creates a template `.env.local`, and prints the `vite.config` snippet. Use `--dry-run` to preview and `--skip-install` to skip the install.
+- [scripts/install-autoi18n.mjs](./scripts/install-autoi18n.mjs): a dependency-free Node script. Copy it into your repository and run `node install-autoi18n.mjs`. It installs the package with your package manager, adds `.env.local` to `.gitignore`, creates a template `.env.local`, and prints the setup steps (`vite-i18n.config.js` and `vite.config.ts`). Use `--dry-run` to preview and `--skip-install` to skip the install.
 
 ### 🧪 Try the bundled example
 
@@ -458,14 +469,14 @@ Each locale file has two parts: `messages` (the translations) and `sources` (the
 
 Set `locale` or the `AUTOI18N_LOCALE` variable. Only that locale is translated and compiled:
 
-```ts
-// vite.config.ts
-autoI18n({
+```js
+// vite-i18n.config.js
+export default {
   locales: ["en", "de", "fr"],
   locale: process.env.AUTOI18N_LOCALE, // undefined = all locales
-  provider: new OpenAICompatibleProvider({ apiKey: process.env.OPENAI_API_KEY!, model: "gpt-4.1-mini" }),
+  provider: new OpenAICompatibleProvider({ apiKey: process.env.OPENAI_API_KEY, model: "gpt-4.1-mini" }),
   failOnMissingProvider: true,
-});
+};
 ```
 
 ```yaml
@@ -479,10 +490,17 @@ steps:
 
 ### Runtime delivery with a locale switcher
 
+```js
+// vite-i18n.config.js
+export default { locales: ["en", "de", "fr"], delivery: "runtime" }; // no provider: source text is shown until translations exist
+```
+
 ```ts
+import react from "@vitejs/plugin-react";
 // vite.config.ts
-(autoI18n({ locales: ["en", "de", "fr"], delivery: "runtime" }), // no provider: source text is shown until translations exist
-  react()); // keep autoI18n before the React plugin
+import autoI18n from "vite-plugin-ai-auto-i18n";
+
+export default { plugins: [autoI18n(), react()] }; // keep autoI18n before the React plugin
 ```
 
 ```tsx
@@ -511,18 +529,20 @@ export function LocaleSwitcher() {
 
 Groups from the `locales` export replace long lists of codes. Spread them into `locales`, and add any extra codes next to them:
 
-```ts
-// vite.config.ts
-import autoI18n, { locales } from "vite-plugin-ai-auto-i18n";
+```js
+// vite-i18n.config.js
+import { locales } from "vite-plugin-ai-auto-i18n";
 
-// A European product: all EU languages plus the major non-EU ones
-autoI18n({ locales: [...locales.EUROPE] });
+export default {
+  // A European product: all EU languages plus the major non-EU ones
+  locales: [...locales.EUROPE],
 
-// A global app: Asia and the Americas (AMERICAS already includes English)
-autoI18n({ locales: [...locales.ASIA, ...locales.AMERICAS] });
+  // A global app: Asia and the Americas (AMERICAS already includes English)
+  // locales: [...locales.ASIA, ...locales.AMERICAS],
 
-// A Nordic site that also ships Estonian
-autoI18n({ locales: [...locales.NORDIC, "et"] });
+  // A Nordic site that also ships Estonian
+  // locales: [...locales.NORDIC, "et"],
+};
 ```
 
 The `locales` export from `virtual:vite-plugin-ai-auto-i18n` (runtime delivery) is a different thing: it lists the codes this build ships, so it reflects whichever array you passed to the plugin.
@@ -626,7 +646,11 @@ A `t()` call outside any function, for example `const title = t("Documents");` a
 
 ## 🔧 Configuration
 
-### Plugin options (`autoI18n({...})`)
+### Plugin options (`vite-i18n.config.js`)
+
+Every option is set in `vite-i18n.config.js`. `autoI18n()` takes no arguments. Passing an object to it throws an error that says to move the options to the config file.
+
+If you upgrade from a version that took options in `vite.config.ts` (`autoI18n({...})`), move that object into `vite-i18n.config.js` as its default export and call `autoI18n()` with no arguments.
 
 | Option                   | Type                                                                            | Default                                 | Description                                                                                                                                          |
 | ------------------------ | ------------------------------------------------------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -652,8 +676,9 @@ The package exports a `locales` object with ready-made locale lists. Each group 
 ```ts
 import autoI18n, { locales } from "vite-plugin-ai-auto-i18n";
 
-autoI18n({ locales: [...locales.EUROPE] });
-autoI18n({ locales: ["en", ...locales.ASIA] });
+export default {
+  locales: [...locales.EUROPE], // or ["en", ...locales.ASIA]
+};
 ```
 
 | Group                       | Languages                                                                                                             |
@@ -790,17 +815,23 @@ Instead of writing `env.X ? new Provider(...) : undefined` for each service, use
 | `hosted(HostedService.X, apiKey, model?)` | `HostedService` (Anthropic and Gemini included) | `apiKey`                     | `AnthropicProvider`, `GeminiProvider`, or `OpenAICompatibleProvider` |
 | `local(LocalService.X, model, baseURL?)`  | `LocalService`                                  | `model` (you have loaded it) | `OpenAICompatibleProvider`                                           |
 
-```ts
-import autoI18n, { hosted, HostedService, local, LocalService } from "vite-plugin-ai-auto-i18n";
+```js
+// vite-i18n.config.js
+import { loadEnv } from "vite";
+import { hosted, HostedService, local, LocalService } from "vite-plugin-ai-auto-i18n";
 
-autoI18n({
-  provider: {
-    primary: env.PRIMARY_PROVIDER || undefined,
-    mistral: hosted(HostedService.Mistral, env.MISTRAL_API_KEY, env.MISTRAL_MODEL),
-    ollama: local(LocalService.Ollama, env.OLLAMA_MODEL, env.OLLAMA_BASE_URL),
-    anthropic: hosted(HostedService.Anthropic, env.ANTHROPIC_API_KEY, env.ANTHROPIC_MODEL),
-  },
-});
+export default ({ mode }) => {
+  const env = loadEnv(mode, process.cwd(), "");
+
+  return {
+    provider: {
+      primary: env.PRIMARY_PROVIDER || undefined,
+      mistral: hosted(HostedService.Mistral, env.MISTRAL_API_KEY, env.MISTRAL_MODEL),
+      ollama: local(LocalService.Ollama, env.OLLAMA_MODEL, env.OLLAMA_BASE_URL),
+      anthropic: hosted(HostedService.Anthropic, env.ANTHROPIC_API_KEY, env.ANTHROPIC_MODEL),
+    },
+  };
+};
 ```
 
 The `model` and `baseURL` arguments override the defaults. Passing `undefined` keeps the default.
@@ -950,6 +981,8 @@ Set `debug: true` to print every translation exchange to the console. Each line 
 - `received`: each translation received back
 
 ### Upgrading from an earlier version
+
+Options moved from `autoI18n({...})` in `vite.config.ts` to `vite-i18n.config.js`. Move the object to the config file's default export and change the call to `autoI18n()`. The plugin throws if it still receives an argument.
 
 Message matching now uses a fingerprint of the source text alone, so every stored entry stops matching once and gets a new ID. The first build after upgrading re-translates every message and calls your provider again, which costs API spend. The old flat locale files and `*.sources.json` sidecars are not read and are deleted. Registry entries from before the upgrade become orphans and are pruned after `orphanRetentionMinutes`.
 

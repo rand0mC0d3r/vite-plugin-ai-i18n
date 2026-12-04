@@ -41,28 +41,29 @@ const LOCKFILES = [
 
 const NEXT_STEPS = `
 Next steps (for you or your AI agent):
-  1. Add the plugin to vite.config.ts, before react(), reading keys from .env.local:
+  1. Create vite-i18n.config.js next to vite.config with the plugin options as the default export. Keys are read from .env.local:
 
-       import react from "@vitejs/plugin-react";
-       import { defineConfig, loadEnv } from "vite";
-       import autoI18n, { hosted, HostedService } from "${PACKAGE_NAME}";
+       import { loadEnv } from "vite";
+       import { hosted, HostedService } from "${PACKAGE_NAME}";
 
-       export default defineConfig(({ mode }) => {
+       export default ({ mode }) => {
          const env = loadEnv(mode, process.cwd(), "");
          return {
-           plugins: [
-             autoI18n({
-               locales: ["en", "de"],
-               sourceLocale: "en",
-               provider: { openai: hosted(HostedService.OpenAI, env.OPENAI_API_KEY) },
-             }),
-             react(),
-           ],
+           locales: ["en", "de"],
+           sourceLocale: "en",
+           provider: { openai: hosted(HostedService.OpenAI, env.OPENAI_API_KEY) },
          };
-       });
+       };
 
-  2. Fill in a key in .env.local, then run "vite build" to generate .vite-plugin-ai-auto-i18n/.
-  3. Commit .vite-plugin-ai-auto-i18n/ so existing translations are reused.
+  2. Add the plugin to vite.config.ts, before react(). It takes no arguments:
+
+       import react from "@vitejs/plugin-react";
+       import autoI18n from "${PACKAGE_NAME}";
+
+       export default defineConfig({ plugins: [autoI18n(), react()] });
+
+  3. Fill in a key in .env.local, then run "vite build" to generate .vite-plugin-ai-auto-i18n/.
+  4. Commit .vite-plugin-ai-auto-i18n/ so existing translations are reused.
   Full reference: node_modules/${PACKAGE_NAME}/llms.txt
 `;
 

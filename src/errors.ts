@@ -14,3 +14,11 @@ export class PartialTranslationError extends Error {
     this.name = "PartialTranslationError";
   }
 }
+
+/**
+ * Matches by name rather than `instanceof`: a config file that imports this package by relative path gets its own copy
+ * of the class, and `instanceof` would not recognise its errors.
+ */
+export function isPartialTranslationError(error: unknown): error is PartialTranslationError {
+  return error instanceof Error && error.name === "PartialTranslationError" && "partial" in error;
+}

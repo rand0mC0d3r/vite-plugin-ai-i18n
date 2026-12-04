@@ -1,8 +1,18 @@
+import path from "node:path";
+
 import { ArkErrors } from "arktype";
 
 import { pluginError } from "./messages.js";
 import { optionsSchema } from "./schemas.js";
 import type { ProviderConfig } from "./types.js";
+
+/** File in the Vite root that holds every plugin option. `vite.config` only calls `autoI18n()`. */
+export const CONFIG_FILE_NAME = "vite-i18n.config.js";
+
+/** Absolute path of the options file for a Vite root. */
+export function configFilePath(root: string): string {
+  return path.resolve(root, CONFIG_FILE_NAME);
+}
 
 export interface AutoI18nOptions {
   locales: string[];
@@ -39,9 +49,11 @@ export interface AutoI18nOptions {
 }
 
 /** Throws a single error listing every invalid option, so a misconfigured plugin fails at startup. */
-export function validateOptions(options: unknown): void {
+export function validateOptions(options: unknown): asserts options is AutoI18nOptions {
   const result = optionsSchema(options);
   if (!(result instanceof ArkErrors)) return;
   const details = result.issues.map((issue) => `${issue.path.join(".") || "options"}: ${issue.message}`).join("; ");
-  throw pluginError(`invalid options (${details}).`);
+  throw pluginError(
+    `invalid options in ${CONFIG_FILE_NAME} (${details}). Fix or remove these keys; the README lists every option.`,
+  );
 }

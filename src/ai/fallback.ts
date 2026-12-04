@@ -1,4 +1,4 @@
-import { PartialTranslationError } from "../errors.js";
+import { isPartialTranslationError, PartialTranslationError } from "../errors.js";
 import { pluginError } from "../messages.js";
 import type { Catalog, ProviderConfig, TranslateInput, TranslationProvider } from "../types.js";
 
@@ -34,7 +34,7 @@ export class FallbackProvider implements TranslationProvider {
       } catch (error) {
         firstError ??= error;
         lastError = error;
-        if (error instanceof PartialTranslationError) Object.assign(result, error.partial);
+        if (isPartialTranslationError(error)) Object.assign(result, error.partial);
         const next = this.providers.at(index + 1);
         if (next && remaining.some((m) => !Object.hasOwn(result, m.id)))
           this.onFallback(`${name} failed (${errorMessage(error)}); sending the rest to ${next.name}.`);
@@ -78,12 +78,18 @@ export function resolveProvider(
   const named: NamedProvider[] = [];
   for (const [name, value] of Object.entries(entries)) {
     if (value === undefined) continue;
-    if (!isProvider(value)) throw pluginError(`provider "${name}" must be an object with a translate(input) method.`);
+    if (!isProvider(value))
+      throw pluginError(
+        `provider "${name}" must be an object with a translate(input) method. Use hosted(), local(), or a provider class exported by vite-plugin-ai-auto-i18n.`,
+      );
     named.push({ name, provider: value });
   }
   if (primary !== undefined) {
     const index = named.findIndex((entry) => entry.name === primary);
-    if (index < 0) throw pluginError(`primary provider "${primary}" is not configured.`);
+    if (index < 0)
+      throw pluginError(
+        `primary provider "${primary}" is not configured. Add it under provider in vite-i18n.config.js, or change primary to one of: ${named.map((entry) => entry.name).join(", ") || "none"}.`,
+      );
     named.unshift(...named.splice(index, 1));
   }
 
