@@ -1,5 +1,6 @@
 import { ArkErrors } from "arktype";
 
+import { pluginError } from "./messages.js";
 import { optionsSchema } from "./schemas.js";
 import type { ProviderConfig } from "./types.js";
 
@@ -42,5 +43,5 @@ export function validateOptions(options: unknown): void {
   const result = optionsSchema(options);
   if (!(result instanceof ArkErrors)) return;
   const details = result.issues.map((issue) => `${issue.path.join(".") || "options"}: ${issue.message}`).join("; ");
-  throw new Error(`vite-plugin-ai-auto-i18n: invalid options (${details}).`);
+  throw pluginError(`invalid options (${details}).`);
 }

@@ -2,6 +2,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 
+import { pluginMessage } from "../messages.js";
+
 type Warn = (message: string) => void;
 
 /** Pretty-prints JSON with two-space indent and a trailing newline, so diffs of catalogue files stay small. */
@@ -19,7 +21,7 @@ export async function readJsonFile<T>(file: string, fallback: T, warn?: Warn): P
     text = await readFile(file, "utf8");
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return fallback;
-    warn?.(`vite-plugin-ai-auto-i18n: could not read ${file}: ${(error as Error).message}`);
+    warn?.(pluginMessage(`could not read ${file}: ${(error as Error).message}`));
     return fallback;
   }
   try {
@@ -28,7 +30,7 @@ export async function readJsonFile<T>(file: string, fallback: T, warn?: Warn): P
     const backup = `${file}.corrupt-${Date.now()}`;
     await rename(file, backup).catch(() => undefined);
     warn?.(
-      `vite-plugin-ai-auto-i18n: ${file} is not valid JSON (${(error as Error).message}); moved to ${backup} and starting fresh.`,
+      pluginMessage(`${file} is not valid JSON (${(error as Error).message}); moved to ${backup} and starting fresh.`),
     );
     return fallback;
   }

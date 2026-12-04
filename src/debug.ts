@@ -1,3 +1,5 @@
+import { PLUGIN_PREFIX } from "./messages.js";
+
 /** Prints a timestamped line for `debug: true` output. */
 export const debugLog = (message: string): void =>
-  console.log(`[vite-plugin-ai-auto-i18n debug] ${new Date().toISOString()} ${message}`);
+  console.log(`[${PLUGIN_PREFIX} debug] ${new Date().toISOString()} ${message}`);

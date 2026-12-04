@@ -1,4 +1,5 @@
 import { PartialTranslationError } from "../errors.js";
+import { pluginError } from "../messages.js";
 import type { Catalog, ProviderConfig, TranslateInput, TranslationProvider } from "../types.js";
 
 /** A provider paired with the name used to refer to it in configuration and log messages. */
@@ -77,13 +78,12 @@ export function resolveProvider(
   const named: NamedProvider[] = [];
   for (const [name, value] of Object.entries(entries)) {
     if (value === undefined) continue;
-    if (!isProvider(value))
-      throw new Error(`vite-plugin-ai-auto-i18n: provider "${name}" must be an object with a translate(input) method.`);
+    if (!isProvider(value)) throw pluginError(`provider "${name}" must be an object with a translate(input) method.`);
     named.push({ name, provider: value });
   }
   if (primary !== undefined) {
     const index = named.findIndex((entry) => entry.name === primary);
-    if (index < 0) throw new Error(`vite-plugin-ai-auto-i18n: primary provider "${primary}" is not configured.`);
+    if (index < 0) throw pluginError(`primary provider "${primary}" is not configured.`);
     named.unshift(...named.splice(index, 1));
   }
 

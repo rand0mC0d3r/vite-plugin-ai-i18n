@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { computeStats, type StatsReport } from "../core/stats.js";
 import { loadRegistry, type LocaleFile, readLocaleFile } from "../io/store.js";
+import { pluginMessage } from "../messages.js";
 import { listLocaleFiles, parseCliArgs } from "./common.js";
 
 /**
@@ -97,7 +98,7 @@ async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const registryFile = path.resolve(process.cwd(), args.directory, "registry.json");
   if (!existsSync(registryFile)) {
-    console.log(`vite-plugin-ai-auto-i18n: no registry found at ${registryFile}; nothing to report.`);
+    console.log(pluginMessage(`no registry found at ${registryFile}; nothing to report.`));
     return;
   }
   const localesDir = path.join(path.dirname(registryFile), "locales");
@@ -111,6 +112,6 @@ async function main(): Promise<void> {
 
 // eslint-disable-next-line bun/no-side-effects-on-import -- CLI entry point, runs when the bin is executed
 main().catch((error) => {
-  console.error(`vite-plugin-ai-auto-i18n: ${(error as Error).message}`);
+  console.error(pluginMessage((error as Error).message));
   process.exitCode = 1;
 });

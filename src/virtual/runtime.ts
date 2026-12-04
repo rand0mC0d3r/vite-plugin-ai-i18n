@@ -1,4 +1,5 @@
 import { FORMAT_MODULE } from "../compiler/transform.js";
+import { PLUGIN_PREFIX } from "../messages.js";
 import { createLocaleLoader, resolveLocale, unwrapDefault } from "../runtime/loader.js";
 
 /**
@@ -58,13 +59,13 @@ export function createRuntimeModule(
     `  try {`,
     `    catalog = await loadLocale(selected);`,
     `  } catch (error) {`,
-    `    console.warn('vite-plugin-ai-auto-i18n: could not load "' + selected + '", falling back to "' + sourceLocale + '".', error);`,
+    `    console.warn('${PLUGIN_PREFIX}: could not load "' + selected + '", falling back to "' + sourceLocale + '".', error);`,
     `    selected = sourceLocale;`,
     `    try {`,
     `      catalog = await loadLocale(selected);`,
     `    } catch (fallbackError) {`,
     `      // Keep the current locale and messages so the UI stays consistent. Texts without a catalogue show their source.`,
-    `      console.error('vite-plugin-ai-auto-i18n: could not load the source catalogue "' + sourceLocale + '".', fallbackError);`,
+    `      console.error('${PLUGIN_PREFIX}: could not load the source catalogue "' + sourceLocale + '".', fallbackError);`,
     `      return;`,
     `    }`,
     `  }`,
@@ -118,7 +119,7 @@ export function createRuntimeModule(
         `  try {`,
         `    localStorage.setItem(localeStorageKey, selected);`,
         `  } catch (error) {`,
-        `    console.warn('vite-plugin-ai-auto-i18n: could not save the locale, so module-scope texts keep their current language.', error);`,
+        `    console.warn('${PLUGIN_PREFIX}: could not save the locale, so module-scope texts keep their current language.', error);`,
         `    return applyLocale(selected);`,
         `  }`,
         `  location.reload();`,

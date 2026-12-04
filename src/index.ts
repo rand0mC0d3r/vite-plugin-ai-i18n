@@ -5,6 +5,7 @@ import type { Plugin, ResolvedConfig, ViteDevServer } from "vite";
 import { MODULE_SCOPE } from "./compiler/extract.js";
 import { RUNTIME_MODULE, transformSource } from "./compiler/transform.js";
 import { hashContent } from "./io/files.js";
+import { pluginError, pluginMessage } from "./messages.js";
 import { type AutoI18nOptions, validateOptions } from "./options.js";
 import { reporterFor, Syncer } from "./sync.js";
 import { createRuntimeModule } from "./virtual/runtime.js";
@@ -77,7 +78,7 @@ export default function autoI18n(options: AutoI18nOptions): Plugin {
       pushCatalogs(await syncer.runSync(reporterFor(config.logger), changedFile));
       reloadIfRuntimeModeChanged();
     } catch (error) {
-      config.logger.error(`vite-plugin-ai-auto-i18n: re-translation failed: ${(error as Error).message}`);
+      config.logger.error(pluginMessage(`re-translation failed: ${(error as Error).message}`));
     }
   }
 
@@ -95,9 +96,7 @@ export default function autoI18n(options: AutoI18nOptions): Plugin {
       syncer.attach(resolved);
       const selected = syncer.selectedLocale();
       if (selected !== sourceLocale && !options.locales.includes(selected)) {
-        throw new Error(
-          `vite-plugin-ai-auto-i18n: locale "${selected}" is not one of the configured locales (${options.locales.join(", ")}).`,
-        );
+        throw pluginError(`locale "${selected}" is not one of the configured locales (${options.locales.join(", ")}).`);
       }
     },
     resolveId(id) {
@@ -138,9 +137,7 @@ export default function autoI18n(options: AutoI18nOptions): Plugin {
       if (!messages || codeHash !== state.hashOf(file)) {
         if (!state.warnedFiles.has(file)) {
           state.warnedFiles.add(file);
-          this.warn(
-            `vite-plugin-ai-auto-i18n: ${file} changed while it was being indexed; its messages are left untranslated.`,
-          );
+          this.warn(pluginMessage(`${file} changed while it was being indexed; its messages are left untranslated.`));
         }
         return null;
       }
