@@ -1,7 +1,8 @@
 import path from "node:path";
 
-import { readLocaleFile } from "../io/store.js";
+import { loadRegistry, readLocaleFile } from "../io/store.js";
 import { pluginMessage } from "../messages.js";
+import { createInspector } from "./browse-inspect.js";
 import { formatLanguageList, type Language, withSourceText } from "./browse-model.js";
 import { colorEnabled, createPaint } from "./browse-style.js";
 import { runBrowser } from "./browse-terminal.js";
@@ -53,7 +54,13 @@ async function main(): Promise<void> {
   if (!process.stdin.isTTY || !process.stdout.isTTY) {
     throw new Error("browse needs an interactive terminal; pass --list to print the languages instead.");
   }
-  await runBrowser(languages, args.sourceLocale, { input: process.stdin, output: process.stdout });
+  const registryFile = path.resolve(process.cwd(), args.directory, "registry.json");
+  const registry = await loadRegistry(registryFile, (message) => console.warn(message));
+  await runBrowser(languages, args.sourceLocale, {
+    input: process.stdin,
+    output: process.stdout,
+    inspector: createInspector(registry.entries),
+  });
 }
 
 // eslint-disable-next-line bun/no-side-effects-on-import -- CLI entry point, runs when the bin is executed

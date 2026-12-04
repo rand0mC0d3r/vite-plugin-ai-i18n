@@ -4,7 +4,9 @@ import type { Readable, Writable } from "node:stream";
 import {
   type BrowseKey,
   type BrowseState,
+  type Inspector,
   type Language,
+  NO_INSPECTOR,
   reduceKey,
   renderScreen,
   type ScreenSize,
@@ -42,19 +44,25 @@ function screenSize(output: TerminalOutput): ScreenSize {
 /**
  * Runs the interactive browser on the given streams and resolves when the user quits. Raw mode is enabled on a TTY
  * input and reset on exit. Each keypress redraws the screen, and so does a terminal resize. Colour follows
- * `colorEnabled` for the output and `env` (`process.env` by default).
+ * `colorEnabled` for the output and `env` (`process.env` by default). `inspector` supplies the details pane.
  */
 export function runBrowser(
   languages: Language[],
   sourceLocale: string,
-  io: { input: TerminalInput; output: TerminalOutput; env?: Record<string, string | undefined> },
+  io: {
+    input: TerminalInput;
+    output: TerminalOutput;
+    env?: Record<string, string | undefined>;
+    inspector?: Inspector;
+  },
 ): Promise<void> {
   const { input, output } = io;
   const paint = createPaint(colorEnabled(output.isTTY, io.env ?? process.env));
+  const inspector = io.inspector ?? NO_INSPECTOR;
   return new Promise((resolve) => {
     let state: BrowseState = { view: "languages", selected: 0 };
     const draw = (): void => {
-      output.write(CLEAR + renderScreen(state, languages, sourceLocale, screenSize(output), paint));
+      output.write(CLEAR + renderScreen(state, languages, sourceLocale, screenSize(output), paint, inspector));
     };
     const onKeypress = (_sequence: string | undefined, key: BrowseKey | undefined): void => {
       if (key === undefined) return;

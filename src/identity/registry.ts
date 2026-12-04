@@ -16,10 +16,16 @@ function orderKey(file: string, start: number): string {
   return `${file}:${String(start).padStart(12, "0")}`;
 }
 
-/** Converts a stored `file:start` location into the same ordering key that {@link orderKey} produces. */
-function locationKey(location: string): string {
+/** Splits a stored `file:start` location at its last colon, so a Windows drive letter stays with the file name. */
+export function parseLocation(location: string): { file: string; start: number } {
   const split = location.lastIndexOf(":");
-  return orderKey(location.slice(0, split), Number(location.slice(split + 1)));
+  return { file: location.slice(0, split), start: Number(location.slice(split + 1)) };
+}
+
+/** Converts a stored location into the same ordering key that {@link orderKey} produces. */
+function locationKey(location: string): string {
+  const { file, start } = parseLocation(location);
+  return orderKey(file, start);
 }
 
 /** Sorts `items` in place by a key computed once per item, rather than once per comparison. */

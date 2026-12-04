@@ -1,16 +1,21 @@
+import path from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import {
   type BrowseState,
   comparisonRows,
   formatLanguageList,
+  type Inspector,
   type Language,
   messageTotal,
+  NO_INSPECTOR,
   reduceKey,
   renderScreen,
   withSourceText,
 } from "../../src/cli/browse-model.js";
-import { createPaint } from "../../src/cli/browse-style.js";
+import { createPaint, plainPaint } from "../../src/cli/browse-style.js";
+import type { RegistryEntry } from "../../src/types.js";
 
 const stripAnsi = (text: string): string =>
   text.replaceAll(new RegExp(`${String.fromCharCode(27)}\\[[\\d;]*m`, "g"), "");
@@ -240,7 +245,7 @@ describe("renderScreen", () => {
   it("explains an empty comparison", () => {
     const empty = [language("en"), language("de")];
     const lines = renderScreen(compare(0, 1), empty, "en", size).split("\n");
-    expect(lines).toContain("no messages in either file.");
+    expect(lines.some((line) => line.startsWith("no messages in either file."))).toBe(true);
     expect(lines.at(-2)).toBe("");
   });
 
@@ -268,5 +273,85 @@ describe("renderScreen", () => {
     const text = renderScreen(compare(0, 1, 1), languages, "en", size, paint);
     expect(text).toContain("\x1b[3;31m(missing)\x1b[23;39m");
     expect(text).toContain("\x1b[7m");
+  });
+});
+
+describe("details pane", () => {
+  const size = { width: 80, height: 24 };
+  const sourceText = "const a = 1;\nconst b = 2;\nconst c = 3;\n";
+  const pageFile = path.join(import.meta.dirname, "page.ts");
+  const entryAt = (start: number | string, extra: Partial<RegistryEntry> = {}): RegistryEntry => ({
+    id: "a",
+    source: "Hello",
+    component: "Page",
+    fingerprint: "f",
+    location: `${pageFile}:${start}`,
+    status: "active",
+    firstSeen: "2024-01-02T10:00:00.000Z",
+    lastSeen: "2024-03-04T10:00:00.000Z",
+    ...extra,
+  });
+  const inspectorWith = (entry: RegistryEntry | undefined, text: string | undefined): Inspector => ({
+    entry: () => entry,
+    readSource: () => text,
+  });
+  const pageInspector = inspectorWith(entryAt(13), sourceText);
+  const screen = (inspector: Inspector, dims = size, paint = plainPaint, all = languages) =>
+    renderScreen(compare(0, 1), all, "en", dims, paint, inspector);
+
+  it("shows the registry facts of the selected message and the file it sits in", () => {
+    const text = screen(inspectorWith(entryAt(13, { hint: "Use the count", autoPlural: true }), sourceText));
+    expect(text.split("\n")[0]).toContain("Details");
+    expect(text).toMatch(/component +Page/);
+    expect(text).toMatch(/status +active/);
+    expect(text).toMatch(/first seen +2024-01-02/);
+    expect(text).toMatch(/last seen +2024-03-04/);
+    expect(text).toMatch(/hint +Use the count/);
+    expect(text).toMatch(/plural +automatic/);
+    expect(text).toMatch(/file +\S*page\.ts/);
+    expect(text).toMatch(/line +2/);
+  });
+
+  it("previews the source with the line the message sits on numbered and marked", () => {
+    const lines = screen(pageInspector).split("\n");
+    expect(lines.some((line) => line.includes("  1 const a = 1;"))).toBe(true);
+    expect(lines.some((line) => line.includes("› 2 const b = 2;"))).toBe(true);
+  });
+
+  it("keeps the target line inside a window of a long source file", () => {
+    const long = Array.from({ length: 50 }, (_, i) => `line ${i + 1}`).join("\n");
+    const lines = screen(inspectorWith(entryAt(long.indexOf("line 40")), long)).split("\n");
+    expect(lines.some((line) => line.includes("› 40 line 40"))).toBe(true);
+  });
+
+  it("marks the target line in the focus colour without changing the plain text", () => {
+    const coloured = screen(pageInspector, size, createPaint(true));
+    expect(coloured).toContain("\x1b[1;33m");
+    expect(stripAnsi(coloured)).toBe(screen(pageInspector));
+  });
+
+  it("says when the registry does not list the message", () => {
+    expect(screen(NO_INSPECTOR)).toContain("(not in the registry)");
+  });
+
+  it("says when the source file cannot be read", () => {
+    const text = screen(inspectorWith(entryAt(13), undefined));
+    expect(text).toContain("(source file cannot be read)");
+    expect(text).toMatch(/line +unknown/);
+  });
+
+  it.each([9999, -1, Number.NaN])("says when the recorded location %s is not inside the file", (start) => {
+    expect(screen(inspectorWith(entryAt(start), sourceText))).toContain("(the file is shorter");
+  });
+
+  it("hides the pane when the terminal is too narrow to fit it beside both columns", () => {
+    const text = screen(pageInspector, { width: 50, height: 24 });
+    expect(text).not.toContain("Details");
+    expect(text).not.toContain("preview");
+  });
+
+  it("says so when the comparison has no message to show", () => {
+    const empty = [language("en"), language("de")];
+    expect(screen(pageInspector, size, plainPaint, empty)).toContain("No message selected.");
   });
 });

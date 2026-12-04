@@ -918,7 +918,7 @@ Installed packages can run `node node_modules/vite-plugin-ai-auto-i18n/dist/cli/
 
 ### Browse CLI
 
-Moves between the translation files in an interactive terminal and shows two languages side by side, with the source text of the selected message.
+Moves between the translation files in an interactive terminal and shows two languages side by side. A third column, the details pane, describes the selected message: its component, status and first and last seen dates from `registry.json`, the file and line it sits at, and a numbered preview of that line in the source. The pane is hidden when the terminal is narrower than 56 columns.
 
 ```sh
 bun run browse                                                   # example app
@@ -938,7 +938,7 @@ Keys in the comparison: ←/→ change the left language, Tab and Shift+Tab chan
 
 A missing translation shows as `(missing)`. The interactive view needs a terminal, so use `--list` in scripts.
 
-Output is coloured only when it goes to a terminal. Progress is green when complete, yellow when partial and red when empty, the two column headings are coloured, missing translations are red italic, and the cursor row is inverted. Set `NO_COLOR` (any non-empty value) or `TERM=dumb` to turn colour off.
+Output is coloured only when it goes to a terminal. Progress is green when complete, yellow when partial and red when empty, the two column headings are coloured, missing translations are red italic, the cursor row is inverted, and the target line in the details preview is bold yellow. Set `NO_COLOR` (any non-empty value) or `TERM=dumb` to turn colour off.
 
 Installed packages can run `node node_modules/vite-plugin-ai-auto-i18n/dist/cli/browse.js` with the same options.
 

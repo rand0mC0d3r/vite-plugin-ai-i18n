@@ -13,7 +13,8 @@ export type Role =
   | "selected"
   | "key"
   | "hint"
-  | "rule";
+  | "rule"
+  | "focus";
 
 /** Wraps `text` in the colour for `role`. */
 export type Paint = (role: Role, text: string) => string;
@@ -37,6 +38,7 @@ const SGR: Record<Role, readonly [on: string, off: string]> = {
   key: ["1", "22"],
   hint: ["2", "22"],
   rule: ["2", "22"],
+  focus: ["1;33", "22;39"],
 };
 
 /** Returns the text unchanged. Used when colour is off, and to measure the visible width of styled text. */

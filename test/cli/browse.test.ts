@@ -102,7 +102,7 @@ describe("browse CLI", () => {
     expect(browser.run).toHaveBeenCalledWith(
       [expect.objectContaining({ locale: "de" }), expect.objectContaining({ locale: "en" })],
       "de",
-      { input: process.stdin, output: process.stdout },
+      expect.objectContaining({ input: process.stdin, output: process.stdout }),
     );
   });
 
