@@ -636,7 +636,7 @@ A `t()` call outside any function, for example `const title = t("Documents");` a
 | `locale`                 | `string`                                                                        | `sourceLocale`                          | Locale to compile in `build` delivery. Also read from `AUTOI18N_LOCALE`; the option wins when both are set.                                          |
 | `include`                | `string[]`                                                                      | `["src/**/*.{tsx,jsx,ts,js}"]`          | Glob patterns of source files to scan, relative to the Vite root.                                                                                    |
 | `exclude`                | `string[]`                                                                      | `["**/*.test.*", "**/node_modules/**"]` | Glob patterns of files to skip, relative to the Vite root.                                                                                           |
-| `directory`              | `string`                                                                        | `".vite-plugin-ai-auto-i18n"`                           | Folder for `registry.json` and `locales/`, relative to the Vite root.                                                                                |
+| `directory`              | `string`                                                                        | `".vite-plugin-ai-auto-i18n"`           | Folder for `registry.json` and `locales/`, relative to the Vite root.                                                                                |
 | `provider`               | `TranslationProvider \| { primary?, [name]: TranslationProvider \| undefined }` | `undefined`                             | Translates missing and changed messages. One provider, or named providers with a `primary`. Without one, untranslated messages show the source text. |
 | `failOnMissingProvider`  | `boolean`                                                                       | `false`                                 | When `true`, the build fails if a locale has untranslated messages and no `provider` is set.                                                         |
 | `onAmbiguous`            | `"warn" \| "error"`                                                             | `"warn"`                                | What to do when duplicated identical texts change their occurrence count, so their IDs may have moved. `"error"` fails the build.                    |
@@ -881,11 +881,11 @@ bun run prune                                  # example app, --retention-minute
 bun run prune -- --directory .vite-plugin-ai-auto-i18n --retention-minutes 1440 --debug
 ```
 
-| Option                | Default           | Description                                                        |
-| --------------------- | ----------------- | ------------------------------------------------------------------ |
+| Option                | Default                     | Description                                                        |
+| --------------------- | --------------------------- | ------------------------------------------------------------------ |
 | `--directory`         | `.vite-plugin-ai-auto-i18n` | Relative to the current directory.                                 |
-| `--retention-minutes` | `43200` (30 days) | Same meaning as the plugin option.                                 |
-| `--debug`             | off               | Prints each removed entry with its source text and last-seen time. |
+| `--retention-minutes` | `43200` (30 days)           | Same meaning as the plugin option.                                 |
+| `--debug`             | off                         | Prints each removed entry with its source text and last-seen time. |
 
 - In this repository, `bun run prune` builds and then runs the CLI on `example/.vite-plugin-ai-auto-i18n/` with `--retention-minutes 0`, so every orphan is removed.
 - The CLI also removes any key from the `messages` and `sources` maps of `locales/*.json` that is no longer an active registry entry, so the catalogues match the registry.
@@ -901,12 +901,12 @@ bun run stats                                                    # example app
 bun run stats -- --directory .vite-plugin-ai-auto-i18n --source-locale en --verbose
 ```
 
-| Option            | Default     | Description                                              |
-| ----------------- | ----------- | -------------------------------------------------------- |
+| Option            | Default                     | Description                                              |
+| ----------------- | --------------------------- | -------------------------------------------------------- |
 | `--directory`     | `.vite-plugin-ai-auto-i18n` | Folder to read.                                          |
-| `--source-locale` | `en`        | Excluded from the figures.                               |
-| `--verbose`       | off         | Lists the missing, outdated and orphaned IDs per locale. |
-| `--json`          | off         | Prints the full report as JSON for CI.                   |
+| `--source-locale` | `en`                        | Excluded from the figures.                               |
+| `--verbose`       | off                         | Lists the missing, outdated and orphaned IDs per locale. |
+| `--json`          | off                         | Prints the full report as JSON for CI.                   |
 
 The report shows:
 

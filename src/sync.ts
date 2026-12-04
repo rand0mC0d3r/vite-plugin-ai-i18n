@@ -213,7 +213,9 @@ export class Syncer {
       for (const entry of result.pruned)
         debugLog(`removed ${entry.id} ${JSON.stringify(entry.source)} (last seen ${entry.lastSeen})`);
     if (result.pruned.length)
-      report.info(`vite-plugin-ai-auto-i18n: removed ${result.pruned.length} registry entries no longer in the source.`);
+      report.info(
+        `vite-plugin-ai-auto-i18n: removed ${result.pruned.length} registry entries no longer in the source.`,
+      );
     await state.writeRegistry(this.registryFile(), result.registry);
     if (result.ambiguous.length) {
       const message = `vite-plugin-ai-auto-i18n: ${result.ambiguous.length} duplicated texts changed occurrence count, so their IDs may have moved (e.g. "${result.ambiguous[0]}").`;

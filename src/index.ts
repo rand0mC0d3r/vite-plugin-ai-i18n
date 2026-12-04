@@ -138,7 +138,9 @@ export default function autoI18n(options: AutoI18nOptions): Plugin {
       if (!messages || codeHash !== state.hashOf(file)) {
         if (!state.warnedFiles.has(file)) {
           state.warnedFiles.add(file);
-          this.warn(`vite-plugin-ai-auto-i18n: ${file} changed while it was being indexed; its messages are left untranslated.`);
+          this.warn(
+            `vite-plugin-ai-auto-i18n: ${file} changed while it was being indexed; its messages are left untranslated.`,
+          );
         }
         return null;
       }

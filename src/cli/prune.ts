@@ -69,7 +69,8 @@ async function main(): Promise<void> {
   console.log(
     `vite-plugin-ai-auto-i18n: removed ${removed.length} registry entries orphaned for more than ${args.retentionMinutes} minutes.`,
   );
-  if (catalogs.length) console.log(`vite-plugin-ai-auto-i18n: removed stale keys from ${catalogs.length} locale files.`);
+  if (catalogs.length)
+    console.log(`vite-plugin-ai-auto-i18n: removed stale keys from ${catalogs.length} locale files.`);
 }
 
 // eslint-disable-next-line bun/no-side-effects-on-import -- CLI entry point, runs when the bin is executed

@@ -131,7 +131,9 @@ describe("prune CLI", () => {
 
     const saved = JSON.parse(await readFile(path.join(custom, "registry.json"), "utf8")) as Registry;
     expect(saved.entries).toEqual({});
-    expect(console.log).toHaveBeenCalledWith("vite-plugin-ai-auto-i18n: removed 1 registry entries orphaned for more than 1 minutes.");
+    expect(console.log).toHaveBeenCalledWith(
+      "vite-plugin-ai-auto-i18n: removed 1 registry entries orphaned for more than 1 minutes.",
+    );
   });
 
   it("logs each removed registry entry and locale key in debug mode", async () => {
@@ -162,7 +164,9 @@ describe("prune CLI", () => {
 
   it("rejects a negative or non-numeric retention", async () => {
     await runCli(root, ["--retention-minutes", "soon"]);
-    expect(console.error).toHaveBeenCalledWith("vite-plugin-ai-auto-i18n: --retention-minutes must be a number of minutes, 0 or more");
+    expect(console.error).toHaveBeenCalledWith(
+      "vite-plugin-ai-auto-i18n: --retention-minutes must be a number of minutes, 0 or more",
+    );
     expect(process.exitCode).toBe(1);
   });
 

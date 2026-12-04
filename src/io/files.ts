@@ -27,7 +27,9 @@ export async function readJsonFile<T>(file: string, fallback: T, warn?: Warn): P
   } catch (error) {
     const backup = `${file}.corrupt-${Date.now()}`;
     await rename(file, backup).catch(() => undefined);
-    warn?.(`vite-plugin-ai-auto-i18n: ${file} is not valid JSON (${(error as Error).message}); moved to ${backup} and starting fresh.`);
+    warn?.(
+      `vite-plugin-ai-auto-i18n: ${file} is not valid JSON (${(error as Error).message}); moved to ${backup} and starting fresh.`,
+    );
     return fallback;
   }
 }

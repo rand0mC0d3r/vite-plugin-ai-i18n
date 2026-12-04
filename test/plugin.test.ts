@@ -344,7 +344,9 @@ describe("autoI18n plugin", () => {
       orphanRetentionMinutes: 0,
       debug: true,
     }).buildStart.call(ctx);
-    expect(ctx.info).toHaveBeenCalledWith("vite-plugin-ai-auto-i18n: removed 1 registry entries no longer in the source.");
+    expect(ctx.info).toHaveBeenCalledWith(
+      "vite-plugin-ai-auto-i18n: removed 1 registry entries no longer in the source.",
+    );
     expect(
       log.mock.calls
         .map((call) => String(call[0]))
@@ -396,7 +398,9 @@ describe("autoI18n plugin", () => {
       await writeFile(srcFile("New.tsx"), `${IMPORT}export function New() { return <p>{t("Hello")}</p>; }\n`);
       dev.handlers["add"](srcFile("New.tsx"));
       await vi.waitFor(() =>
-        expect(dev.ws.send).toHaveBeenCalledWith(expect.objectContaining({ type: "custom", event: "vite-plugin-ai-auto-i18n:update" })),
+        expect(dev.ws.send).toHaveBeenCalledWith(
+          expect.objectContaining({ type: "custom", event: "vite-plugin-ai-auto-i18n:update" }),
+        ),
       );
     });
 
@@ -446,7 +450,9 @@ describe("autoI18n plugin", () => {
       await hooks.buildStart.call(context());
       const dev = server();
       hooks.configureServer(dev);
-      expect(await hooks.handleHotUpdate({ file: path.join(root, ".vite-plugin-ai-auto-i18n/locales/de.json") })).toEqual([]);
+      expect(
+        await hooks.handleHotUpdate({ file: path.join(root, ".vite-plugin-ai-auto-i18n/locales/de.json") }),
+      ).toEqual([]);
       expect(await hooks.handleHotUpdate({ file: path.join(root, "src", "other.tsx") })).toBeUndefined();
       expect(dev.ws.send).not.toHaveBeenCalled();
     });
