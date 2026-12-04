@@ -3,7 +3,7 @@ import MagicString, { type SourceMap } from "magic-string";
 import type { Catalog, ResolvedMessage } from "../types.js";
 
 /** Virtual module id that exposes the runtime `setLocale()` and catalogues. */
-export const RUNTIME_MODULE = "virtual:autoi18n";
+export const RUNTIME_MODULE = "virtual:vite-plugin-ai-auto-i18n";
 /** Package subpath that exports the ICU formatter used by build output. */
 export const FORMAT_MODULE = "vite-plugin-ai-auto-i18n/runtime";
 /** Global name of the translation lookup function injected into transformed code. */

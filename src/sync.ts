@@ -62,7 +62,7 @@ export class Syncer {
 
   constructor(private readonly options: AutoI18nOptions) {
     this.sourceLocale = options.sourceLocale ?? "en";
-    this.directory = options.directory ?? ".autoi18n";
+    this.directory = options.directory ?? ".vite-plugin-ai-auto-i18n";
     this.delivery = options.delivery ?? "build";
     this.debug = options.debug ?? false;
     this.orphanRetentionMinutes = options.orphanRetentionMinutes ?? DEFAULT_ORPHAN_RETENTION_MINUTES;
@@ -164,12 +164,12 @@ export class Syncer {
       if (translation.untranslated) {
         const log = this.provider ? report.warn : report.info;
         log(
-          `autoi18n: ${translation.untranslated} ${locale} messages have no translation and fall back to the source text.`,
+          `vite-plugin-ai-auto-i18n: ${translation.untranslated} ${locale} messages have no translation and fall back to the source text.`,
         );
       }
       if (translation.failed) {
         report.warn(
-          `autoi18n: ${translation.failed} ${locale} translation batches failed (${translation.failure}); they will be requested again on the next build.`,
+          `vite-plugin-ai-auto-i18n: ${translation.failed} ${locale} translation batches failed (${translation.failure}); they will be requested again on the next build.`,
         );
       }
     }
@@ -213,10 +213,10 @@ export class Syncer {
       for (const entry of result.pruned)
         debugLog(`removed ${entry.id} ${JSON.stringify(entry.source)} (last seen ${entry.lastSeen})`);
     if (result.pruned.length)
-      report.info(`autoi18n: removed ${result.pruned.length} registry entries no longer in the source.`);
+      report.info(`vite-plugin-ai-auto-i18n: removed ${result.pruned.length} registry entries no longer in the source.`);
     await state.writeRegistry(this.registryFile(), result.registry);
     if (result.ambiguous.length) {
-      const message = `autoi18n: ${result.ambiguous.length} duplicated texts changed occurrence count, so their IDs may have moved (e.g. "${result.ambiguous[0]}").`;
+      const message = `vite-plugin-ai-auto-i18n: ${result.ambiguous.length} duplicated texts changed occurrence count, so their IDs may have moved (e.g. "${result.ambiguous[0]}").`;
       if (this.options.onAmbiguous === "error") report.error(message);
       else report.warn(message);
     }
@@ -256,12 +256,12 @@ export class Syncer {
     this.reportLocales(report, result);
 
     if (result.messages.length)
-      report.info(`autoi18n: indexed ${result.messages.length} messages across ${files.length} files.`);
+      report.info(`vite-plugin-ai-auto-i18n: indexed ${result.messages.length} messages across ${files.length} files.`);
 
     // The successful locales are already written, so only the first failure is thrown; the rest are reported.
     const failures = [...result.failures];
     for (const [locale, error] of failures.slice(1))
-      report.warn(`autoi18n: ${locale} translation failed: ${(error as Error).message}`);
+      report.warn(`vite-plugin-ai-auto-i18n: ${locale} translation failed: ${(error as Error).message}`);
     if (failures.length) throw failures[0][1];
     return changed;
   }

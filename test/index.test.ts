@@ -11,7 +11,7 @@ import { createLocaleLoader, resolveLocale } from "../src/runtime/index.js";
 import type { ResolvedMessage, TranslationProvider, TranslationRequest } from "../src/types.js";
 import { createRuntimeModule } from "../src/virtual/runtime.js";
 
-const SOURCE = `import { t } from "virtual:autoi18n";\nexport function App() { return <button title={t("Save the file")}>{t("Save")}</button>; }\n`;
+const SOURCE = `import { t } from "virtual:vite-plugin-ai-auto-i18n";\nexport function App() { return <button title={t("Save the file")}>{t("Save")}</button>; }\n`;
 
 function withIds(messages: ReturnType<typeof extractMessages>): ResolvedMessage[] {
   return messages.map((m, i) => ({ ...m, id: `msg_${i}` }));
@@ -57,7 +57,7 @@ describe("transformSource", () => {
 
   it("emits runtime lookups with the source as fallback in runtime mode", () => {
     const { code } = transformSource(SOURCE, "App.tsx", messages, "de", catalog, true);
-    expect(code).toContain('import { lookup as __autoI18nT } from "virtual:autoi18n"');
+    expect(code).toContain('import { lookup as __autoI18nT } from "virtual:vite-plugin-ai-auto-i18n"');
     expect(code).toContain('__autoI18nT("msg_0", "Save the file")');
     expect(code).toContain('__autoI18nT("msg_1", "Save")');
     expect(code).not.toContain('"Datei speichern"');
@@ -74,13 +74,15 @@ describe("transformSource", () => {
       const source = prefix + SOURCE;
       const sourceMessages = withIds(extractMessages(source, "App.tsx"));
       const { code } = transformSource(source, "App.tsx", sourceMessages, "de", catalog, true);
-      expect(code.slice(prefix.length)).toMatch(/^import \{ lookup as __autoI18nT \} from "virtual:autoi18n";\n/);
+      expect(code.slice(prefix.length)).toMatch(
+        /^import \{ lookup as __autoI18nT \} from "virtual:vite-plugin-ai-auto-i18n";\n/,
+      );
     }
   });
 });
 
 describe("t() call sites", () => {
-  const CODE = `import { t } from "virtual:autoi18n";\nconst items = [{ label: t("Shared with your team"), size: "12 KB" }, { label: "Private" }];\nexport const App = () => <p>{items.length}</p>;\n`;
+  const CODE = `import { t } from "virtual:vite-plugin-ai-auto-i18n";\nconst items = [{ label: t("Shared with your team"), size: "12 KB" }, { label: "Private" }];\nexport const App = () => <p>{items.length}</p>;\n`;
   const messages = withIds(extractMessages(CODE, "Items.tsx"));
 
   it("extracts only the string passed to t()", () => {
@@ -102,7 +104,7 @@ describe("t() call sites", () => {
 });
 
 describe("t() calls with values", () => {
-  const CODE = `import { t } from "virtual:autoi18n";\nexport const App = ({ count }) => <p>{t("{count, plural, one {# file} other {# files}}", { count })}</p>;\n`;
+  const CODE = `import { t } from "virtual:vite-plugin-ai-auto-i18n";\nexport const App = ({ count }) => <p>{t("{count, plural, one {# file} other {# files}}", { count })}</p>;\n`;
   const messages = withIds(extractMessages(CODE, "Files.tsx"));
 
   it("formats the translation with the values in build mode and imports the formatter", () => {
@@ -121,7 +123,7 @@ describe("t() calls with values", () => {
 });
 
 describe("tt() calls", () => {
-  const CODE = `import { tt } from "virtual:autoi18n";\nexport const App = ({ count }) => <p>{tt("{count} items", { count })}</p>;\n`;
+  const CODE = `import { tt } from "virtual:vite-plugin-ai-auto-i18n";\nexport const App = ({ count }) => <p>{tt("{count} items", { count })}</p>;\n`;
   const messages = withIds(extractMessages(CODE, "Items.tsx"));
 
   it("formats build-mode auto-plural fallbacks with the target locale", () => {
@@ -203,7 +205,7 @@ describe("autoI18n build hook", () => {
     await rm(root, { recursive: true, force: true });
   });
 
-  // Shape of the generated locale file under .autoi18n/locales.
+  // Shape of the generated locale file under .vite-plugin-ai-auto-i18n/locales.
   type LocaleFile = { messages: Record<string, string>; sources: Record<string, string> };
 
   async function readLocale(file: string): Promise<LocaleFile> {
@@ -243,7 +245,7 @@ describe("autoI18n build hook", () => {
 
     await runBuild(plugin);
     expect(provider.calls.flat().map((m) => m.source)).toEqual(["Save the file", "Save"]);
-    const catalog = (await readLocale(".autoi18n/locales/de.json")).messages;
+    const catalog = (await readLocale(".vite-plugin-ai-auto-i18n/locales/de.json")).messages;
     expect(Object.values(catalog)).toEqual(["DE:Save the file", "DE:Save"]);
 
     // Second build with unchanged sources must not call the provider again.
@@ -251,8 +253,8 @@ describe("autoI18n build hook", () => {
     expect(provider.calls).toHaveLength(1);
 
     // Same ID with a source text that no longer matches the recorded source must be re-translated.
-    const localePath = path.join(root, ".autoi18n/locales/de.json");
-    const localeFile = await readLocale(".autoi18n/locales/de.json");
+    const localePath = path.join(root, ".vite-plugin-ai-auto-i18n/locales/de.json");
+    const localeFile = await readLocale(".vite-plugin-ai-auto-i18n/locales/de.json");
     const staleId = provider.calls[0][0].id;
     localeFile.sources[staleId] = "Previously translated text";
     await writeFile(localePath, JSON.stringify(localeFile));
@@ -282,7 +284,7 @@ describe("autoI18n build hook", () => {
     await writeFile(path.join(root, "src/App.tsx"), SOURCE);
     await writeFile(
       path.join(root, "src/Other.tsx"),
-      `import { t } from "virtual:autoi18n";\nexport function Other() { return <p>{t("Cancel")}</p>; }\n`,
+      `import { t } from "virtual:vite-plugin-ai-auto-i18n";\nexport function Other() { return <p>{t("Cancel")}</p>; }\n`,
     );
     const provider = fakeProvider();
     const plugin = autoI18n({ locales: ["en", "de"], provider });
@@ -324,9 +326,9 @@ describe("plugin hooks", () => {
 
   it("resolves and loads the runtime module, and leaves other ids alone", () => {
     const hooks = autoI18n({ locales: ["en", "de"], provider: noopProvider }) as unknown as Hooks;
-    expect(hooks.resolveId.call({}, "virtual:autoi18n")).toBe("\0virtual:autoi18n");
+    expect(hooks.resolveId.call({}, "virtual:vite-plugin-ai-auto-i18n")).toBe("\0virtual:vite-plugin-ai-auto-i18n");
     expect(hooks.resolveId.call({}, "/app/src/App.tsx")).toBeUndefined();
-    expect(hooks.load.call({}, "\0virtual:autoi18n")).toContain("export");
+    expect(hooks.load.call({}, "\0virtual:vite-plugin-ai-auto-i18n")).toContain("export");
     expect(hooks.load.call({}, "/app/src/App.tsx")).toBeUndefined();
   });
 

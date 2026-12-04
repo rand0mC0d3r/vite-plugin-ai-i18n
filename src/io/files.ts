@@ -19,7 +19,7 @@ export async function readJsonFile<T>(file: string, fallback: T, warn?: Warn): P
     text = await readFile(file, "utf8");
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "ENOENT") return fallback;
-    warn?.(`autoi18n: could not read ${file}: ${(error as Error).message}`);
+    warn?.(`vite-plugin-ai-auto-i18n: could not read ${file}: ${(error as Error).message}`);
     return fallback;
   }
   try {
@@ -27,7 +27,7 @@ export async function readJsonFile<T>(file: string, fallback: T, warn?: Warn): P
   } catch (error) {
     const backup = `${file}.corrupt-${Date.now()}`;
     await rename(file, backup).catch(() => undefined);
-    warn?.(`autoi18n: ${file} is not valid JSON (${(error as Error).message}); moved to ${backup} and starting fresh.`);
+    warn?.(`vite-plugin-ai-auto-i18n: ${file} is not valid JSON (${(error as Error).message}); moved to ${backup} and starting fresh.`);
     return fallback;
   }
 }

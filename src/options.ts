@@ -8,7 +8,7 @@ export interface AutoI18nOptions {
   sourceLocale?: string;
   /**
    * "build" (default) compiles one locale per build. "runtime" ships every catalogue and switches locale in the browser
-   * via `setLocale()` from the `virtual:autoi18n` module.
+   * via `setLocale()` from the `virtual:vite-plugin-ai-auto-i18n` module.
    */
   delivery?: "build" | "runtime";
   /** Compile this build for one locale. Defaults to sourceLocale; set AUTOI18N_LOCALE for CI matrix builds. */
@@ -42,5 +42,5 @@ export function validateOptions(options: unknown): void {
   const result = optionsSchema(options);
   if (!(result instanceof ArkErrors)) return;
   const details = result.issues.map((issue) => `${issue.path.join(".") || "options"}: ${issue.message}`).join("; ");
-  throw new Error(`autoi18n: invalid options (${details}).`);
+  throw new Error(`vite-plugin-ai-auto-i18n: invalid options (${details}).`);
 }

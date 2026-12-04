@@ -169,7 +169,8 @@ describe("registry identity", () => {
   });
 
   it("keeps the fingerprint stable when the t() call moves to another component", () => {
-    const code = (name: string) => `import { t } from "virtual:autoi18n";\nexport const ${name} = () => t("Save");\n`;
+    const code = (name: string) =>
+      `import { t } from "virtual:vite-plugin-ai-auto-i18n";\nexport const ${name} = () => t("Save");\n`;
     const [before] = extractMessages(code("A"), "A.tsx");
     const [after] = extractMessages(code("Submit"), "A.tsx");
     expect(after.fingerprint).toBe(before.fingerprint);

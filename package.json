@@ -42,6 +42,10 @@
     "./runtime": {
       "types": "./dist/runtime/index.d.ts",
       "import": "./dist/runtime/index.js"
+    },
+    "./tools": {
+      "types": "./dist/runtime/index.d.ts",
+      "import": "./dist/runtime/index.js"
     }
   },
   "scripts": {
@@ -49,8 +53,8 @@
     "check": "bun -e \"import { runChecks } from './scripts/check.ts'; process.exitCode = runChecks();\"",
     "analyze": "ANALYZE=1 tsdown",
     "prepublishOnly": "bun run build",
-    "prune": "bun run build && node dist/cli/prune.js --directory example/.autoi18n --retention-minutes 0",
-    "stats": "bun run build && node dist/cli/stats.js --directory example/.autoi18n",
+    "prune": "bun run build && node dist/cli/prune.js --directory example/.vite-plugin-ai-auto-i18n --retention-minutes 0",
+    "stats": "bun run build && node dist/cli/stats.js --directory example/.vite-plugin-ai-auto-i18n",
     "example:dev": "vite example",
     "example:build": "vite build example",
     "preview": "vite build example && vite preview example --port 4173 --strictPort",

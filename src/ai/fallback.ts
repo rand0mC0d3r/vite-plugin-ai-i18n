@@ -78,12 +78,12 @@ export function resolveProvider(
   for (const [name, value] of Object.entries(entries)) {
     if (value === undefined) continue;
     if (!isProvider(value))
-      throw new Error(`autoi18n: provider "${name}" must be an object with a translate(input) method.`);
+      throw new Error(`vite-plugin-ai-auto-i18n: provider "${name}" must be an object with a translate(input) method.`);
     named.push({ name, provider: value });
   }
   if (primary !== undefined) {
     const index = named.findIndex((entry) => entry.name === primary);
-    if (index < 0) throw new Error(`autoi18n: primary provider "${primary}" is not configured.`);
+    if (index < 0) throw new Error(`vite-plugin-ai-auto-i18n: primary provider "${primary}" is not configured.`);
     named.unshift(...named.splice(index, 1));
   }
 

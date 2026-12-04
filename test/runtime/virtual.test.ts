@@ -139,7 +139,7 @@ describe("generated setLocale", () => {
 
   describe("with module-scope messages", () => {
     const catalogs = { en: `{ a: "Save" }`, de: `{ a: "Speichern" }`, fr: `{ a: "Enregistrer" }` };
-    const KEY = "autoi18n:locale";
+    const KEY = "vite-plugin-ai-auto-i18n:locale";
 
     function storage(initial: Record<string, string> = {}) {
       const values = new Map(Object.entries(initial));

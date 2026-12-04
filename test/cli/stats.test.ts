@@ -63,7 +63,7 @@ describe("stats CLI", () => {
 
   beforeEach(async () => {
     root = await mkdtemp(path.join(os.tmpdir(), "autoi18n-stats-"));
-    outDir = path.join(root, ".autoi18n");
+    outDir = path.join(root, ".vite-plugin-ai-auto-i18n");
     await mkdir(path.join(outDir, "locales"), { recursive: true });
     vi.spyOn(console, "log").mockImplementation(() => undefined);
     vi.spyOn(console, "warn").mockImplementation(() => undefined);

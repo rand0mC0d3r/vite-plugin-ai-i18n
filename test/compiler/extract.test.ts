@@ -4,7 +4,7 @@ import { parseSource } from "../../src/compiler/ast.js";
 import { extractMessages } from "../../src/compiler/extract.js";
 import { createFingerprint } from "../../src/identity/fingerprint.js";
 
-const RUNTIME = `import { t } from "virtual:autoi18n";\n`;
+const RUNTIME = `import { t } from "virtual:vite-plugin-ai-auto-i18n";\n`;
 const extract = (code: string) => extractMessages(code, "App.tsx");
 const sources = (code: string) => extract(code).map((message) => message.source);
 
@@ -40,7 +40,7 @@ describe("t() calls", () => {
   });
 
   it("follows an aliased import and an import placed after the call", () => {
-    const code = `export const A = () => tr("Save");\nimport { t as tr } from "virtual:autoi18n";`;
+    const code = `export const A = () => tr("Save");\nimport { t as tr } from "virtual:vite-plugin-ai-auto-i18n";`;
     expect(sources(code)).toEqual(["Save"]);
   });
 
@@ -64,21 +64,21 @@ describe("t() calls", () => {
   });
 
   it("extracts aliased tt() calls as auto-plural messages", () => {
-    const code = `import { tt as countItems } from "virtual:autoi18n";\nexport const A = () => countItems("{count} items", { count: 5 });`;
+    const code = `import { tt as countItems } from "virtual:vite-plugin-ai-auto-i18n";\nexport const A = () => countItems("{count} items", { count: 5 });`;
     const [message] = extract(code);
     expect(message.source).toBe("{count} items");
     expect(message.autoPlural).toBe(true);
   });
 
   it("extracts a third-argument hint from tt() calls", () => {
-    const code = `import { tt } from "virtual:autoi18n";\nexport const A = () => tt("{count} seconds ago", { count }, "Use Now when count is 0");`;
+    const code = `import { tt } from "virtual:vite-plugin-ai-auto-i18n";\nexport const A = () => tt("{count} seconds ago", { count }, "Use Now when count is 0");`;
     const [message] = extract(code);
     expect(message.autoPlural).toBe(true);
     expect(message.hint).toBe("Use Now when count is 0");
   });
 
   it("extracts tauto() calls with a free-form hint and no auto-plural flag", () => {
-    const code = `import { tauto } from "virtual:autoi18n";\nexport const A = () => tauto("Hello {name}", { name: "John" }, "Be very formal");`;
+    const code = `import { tauto } from "virtual:vite-plugin-ai-auto-i18n";\nexport const A = () => tauto("Hello {name}", { name: "John" }, "Be very formal");`;
     const [message] = extract(code);
     expect(message.source).toBe("Hello {name}");
     expect(message.hint).toBe("Be very formal");
@@ -87,7 +87,7 @@ describe("t() calls", () => {
   });
 
   it("extracts tauto() calls whose second string argument is the hint, with no values", () => {
-    const code = `import { tauto } from "virtual:autoi18n";\nexport const A = () => tauto("Hello", "Be very formal");`;
+    const code = `import { tauto } from "virtual:vite-plugin-ai-auto-i18n";\nexport const A = () => tauto("Hello", "Be very formal");`;
     const [message] = extract(code);
     expect(message).toMatchObject({ source: "Hello", hint: "Be very formal", autoPlural: undefined });
     expect(message.valuesStart).toBeUndefined();
@@ -96,7 +96,9 @@ describe("t() calls", () => {
 
   it("skips a tauto() call that passes a string hint and a third argument", () => {
     expect(
-      sources(`import { tauto } from "virtual:autoi18n";\nexport const A = () => tauto("Hello", "a", "b");`),
+      sources(
+        `import { tauto } from "virtual:vite-plugin-ai-auto-i18n";\nexport const A = () => tauto("Hello", "a", "b");`,
+      ),
     ).toEqual([]);
   });
 

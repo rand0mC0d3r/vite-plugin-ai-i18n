@@ -193,7 +193,7 @@ describe("translateLocale", () => {
       expect.stringMatching(/received en -> de a: "Speichern"$/),
       expect.stringMatching(/received en -> de b: \(no translation\)$/),
     ]);
-    expect(lines[0]).toMatch(/^\[autoi18n debug\] \d{4}-\d{2}-\d{2}T/);
+    expect(lines[0]).toMatch(/^\[vite-plugin-ai-auto-i18n debug\] \d{4}-\d{2}-\d{2}T/);
   });
 
   it("does not log anything when debug is disabled", async () => {

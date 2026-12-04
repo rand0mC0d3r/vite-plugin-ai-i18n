@@ -63,7 +63,7 @@ Standing rules still apply: `bun run check` must be green and `src/**` coverage 
 **Open trade-offs (ask before deciding)**
 
 - Formatter `CACHE_LIMIT` is 500 ([format.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/runtime/format.ts) line 35), shared by the formatter and plural caches. A working set above 500 keys that is cycled in full still misses on every call, under LRU or FIFO. Raising the limit costs memory.
-- Escaped specifiers such as `"virtual:autoi18\x6e"` bypass the plugin-free pre-check. Rare, but a miss.
+- Escaped specifiers such as `"virtual:vite-plugin-ai-auto-i18\x6e"` bypass the plugin-free pre-check. Rare, but a miss.
 - A syntax error in a file that does not import the runtime now surfaces at transform time instead of at `buildStart`.
 
 **Results at the time of writing**

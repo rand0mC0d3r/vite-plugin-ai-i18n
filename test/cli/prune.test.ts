@@ -51,7 +51,7 @@ describe("prune CLI", () => {
 
   beforeEach(async () => {
     root = await mkdtemp(path.join(os.tmpdir(), "autoi18n-prune-"));
-    outDir = path.join(root, ".autoi18n");
+    outDir = path.join(root, ".vite-plugin-ai-auto-i18n");
     await mkdir(path.join(outDir, "locales"), { recursive: true });
     vi.spyOn(console, "log").mockImplementation(() => undefined);
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
@@ -100,9 +100,9 @@ describe("prune CLI", () => {
     expect(locale.sources).toEqual({ keep: "A-src" });
 
     expect(console.log).toHaveBeenCalledWith(
-      "autoi18n: removed 1 registry entries orphaned for more than 43200 minutes.",
+      "vite-plugin-ai-auto-i18n: removed 1 registry entries orphaned for more than 43200 minutes.",
     );
-    expect(console.log).toHaveBeenCalledWith("autoi18n: removed stale keys from 1 locale files.");
+    expect(console.log).toHaveBeenCalledWith("vite-plugin-ai-auto-i18n: removed stale keys from 1 locale files.");
   });
 
   it("does not rewrite the registry or locale files when nothing is orphaned past retention", async () => {
@@ -113,7 +113,7 @@ describe("prune CLI", () => {
     await runCli(root, []);
 
     expect(console.log).toHaveBeenCalledWith(
-      "autoi18n: removed 0 registry entries orphaned for more than 43200 minutes.",
+      "vite-plugin-ai-auto-i18n: removed 0 registry entries orphaned for more than 43200 minutes.",
     );
     expect(console.log).not.toHaveBeenCalledWith(expect.stringMatching(/stale keys/));
   });
@@ -131,7 +131,7 @@ describe("prune CLI", () => {
 
     const saved = JSON.parse(await readFile(path.join(custom, "registry.json"), "utf8")) as Registry;
     expect(saved.entries).toEqual({});
-    expect(console.log).toHaveBeenCalledWith("autoi18n: removed 1 registry entries orphaned for more than 1 minutes.");
+    expect(console.log).toHaveBeenCalledWith("vite-plugin-ai-auto-i18n: removed 1 registry entries orphaned for more than 1 minutes.");
   });
 
   it("logs each removed registry entry and locale key in debug mode", async () => {
@@ -162,7 +162,7 @@ describe("prune CLI", () => {
 
   it("rejects a negative or non-numeric retention", async () => {
     await runCli(root, ["--retention-minutes", "soon"]);
-    expect(console.error).toHaveBeenCalledWith("autoi18n: --retention-minutes must be a number of minutes, 0 or more");
+    expect(console.error).toHaveBeenCalledWith("vite-plugin-ai-auto-i18n: --retention-minutes must be a number of minutes, 0 or more");
     expect(process.exitCode).toBe(1);
   });
 

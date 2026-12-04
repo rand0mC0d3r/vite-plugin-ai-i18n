@@ -13,11 +13,11 @@ When asked to add translations to a project that uses this plugin, follow these 
    - Or run `node install-autoi18n.mjs` (copy `scripts/install-autoi18n.mjs` into the project root first). It installs, git-ignores `.env.local`, and creates a template `.env.local`.
 2. Keep API keys out of git. Put them in `.env.local` and make sure `.gitignore` lists it (the install script adds it). Never write a key into `vite.config.ts` or any tracked file.
 3. Add `autoI18n({...})` to the `plugins` array in `vite.config.ts`.
-4. Wrap each user-facing string literal in `t("...")`, imported from `virtual:autoi18n`: `t("Save")`. Only these calls are extracted. JSX text and attributes are not translated unless they are wrapped in `t()`.
-5. Run `npx vite build` (or `bun run build`). This creates `.autoi18n/` with `registry.json` and `locales/<locale>.json`. Commit `.autoi18n/` so later builds reuse existing translations and do not re-request them.
-6. Check progress with `node node_modules/vite-plugin-ai-auto-i18n/dist/cli/stats.js --directory .autoi18n`.
+4. Wrap each user-facing string literal in `t("...")`, imported from `virtual:vite-plugin-ai-auto-i18n`: `t("Save")`. Only these calls are extracted. JSX text and attributes are not translated unless they are wrapped in `t()`.
+5. Run `npx vite build` (or `bun run build`). This creates `.vite-plugin-ai-auto-i18n/` with `registry.json` and `locales/<locale>.json`. . Commit `.vite-plugin-ai-auto-i18n/` so later builds reuse existing translations and do not re-request them.
+6. Check progress with `node node_modules/vite-plugin-ai-auto-i18n/dist/cli/stats.js --directory .vite-plugin-ai-auto-i18n`.
 
-Do not hand-edit `.autoi18n/registry.json`. Do not write runtime `t()` calls yourself; the compiler generates them.
+Do not hand-edit `.vite-plugin-ai-auto-i18n/registry.json`. Do not write runtime `t()` calls yourself; the compiler generates them.
 
 ## Minimal configuration
 
@@ -54,10 +54,10 @@ export default defineConfig(({ mode }) => {
 - Build delivery in CI: set `AUTOI18N_LOCALE=de npx vite build --outDir dist/de` once per locale in a matrix. Setting a locale translates only that locale. An unknown locale fails the build.
 - Runtime delivery: omit the provider to show source text until translations exist.
 
-### Runtime API (`virtual:autoi18n`, runtime delivery only)
+### Runtime API (`virtual:vite-plugin-ai-auto-i18n`, runtime delivery only)
 
 ```tsx
-import { getLocale, getVersion, locales, resolveSupported, setLocale, subscribe } from "virtual:autoi18n";
+import { getLocale, getVersion, locales, resolveSupported, setLocale, subscribe } from "virtual:vite-plugin-ai-auto-i18n";
 
 setLocale(resolveSupported(navigator.languages)); // call before the first render
 // In a component: re-render when the locale or any catalogue changes
@@ -66,21 +66,21 @@ useSyncExternalStore(subscribe, getVersion, getVersion);
 
 - `locales`: the codes this build ships. `getLocale()`: current code. `subscribe(fn)`: returns an unsubscribe function. `getVersion()`: changes on any locale or catalogue change.
 - `setLocale(code)` is async and loads the catalogue for that code.
-- If the build has module-level `t()` calls (outside any function), the locale is stored in `localStorage` (`autoi18n:locale`) and applied before any module runs (top-level await). `setLocale(code)` then saves the choice and reloads the page. Do not call `setLocale` at startup in that case, because it overwrites the saved choice. The build target must support top-level await.
+- If the build has module-level `t()` calls (outside any function), the locale is stored in `localStorage` (`vite-plugin-ai-auto-i18n:locale`) and applied before any module runs (top-level await). `setLocale(code)` then saves the choice and reloads the page. Do not call `setLocale` at startup in that case, because it overwrites the saved choice. The build target must support top-level await.
 - Memoized components (`memo`) must subscribe themselves, or they keep old text until their props change.
-- Add a type declaration for `virtual:autoi18n` in a `.d.ts` file if TypeScript reports it missing. The example app has one at `example/src/autoi18n-virtual.d.ts`.
-- `tpick`, `createLocaleLoader` and `resolveLocale` are exported from the main entry. Browser code importing `vite-plugin-ai-auto-i18n` resolves to a browser-safe build (the `browser` export condition) that holds only the runtime helpers, so plugin code stays out of client bundles. `tpick(variable, options, fallback = "other")` returns the option whose key equals the value of a single variable, for example `tpick({ status }, { online: t("Online"), other: t("Unknown") })`.
+- Add a type declaration for `virtual:vite-plugin-ai-auto-i18n` in a `.d.ts` file if TypeScript reports it missing. The example app has one at `example/src/vite-plugin-ai-auto-i18n-virtual.d.ts`.
+- `tpick`, `createLocaleLoader` and `resolveLocale` are also exported from the `vite-plugin-ai-auto-i18n/tools` subpath, which holds only the browser-safe runtime helpers, so plugin code stays out of client bundles. Import `tpick` from there in client code. `tpick(variable, options, fallback = "other")` returns the option whose key equals the value of a single variable, for example `tpick({ status }, { online: t("Online"), other: t("Unknown") })`.
 
 ## What is extracted
 
-Only string literals passed to `t("...")`, imported from `virtual:autoi18n`, with an optional second argument of values. Variables, template literals, and spread values are not extracted. Values use ICU MessageFormat, for example `t("{count, plural, one {# file} other {# files}}", { count })`. A message that is not valid ICU fails the build. At runtime `t(source, values)` formats its source and otherwise returns it unchanged.
+Only string literals passed to `t("...")`, imported from `virtual:vite-plugin-ai-auto-i18n`, with an optional second argument of values. Variables, template literals, and spread values are not extracted. Values use ICU MessageFormat, for example `t("{count, plural, one {# file} other {# files}}", { count })`. A message that is not valid ICU fails the build. At runtime `t(source, values)` formats its source and otherwise returns it unchanged.
 
 ```tsx
-import { t } from "virtual:autoi18n";
+import { t } from "virtual:vite-plugin-ai-auto-i18n";
 const items = [{ label: t("Shared with your team") }, { label: "Private" }]; // only the first is translated
 ```
 
-- `t()` is recognised only when imported from `virtual:autoi18n`, so other libraries' `t()` functions are left alone.
+- `t()` is recognised only when imported from `virtual:vite-plugin-ai-auto-i18n`, so other libraries' `t()` functions are left alone.
 - Not translated: JSX text and attributes, `href`, template literals, unmarked JS strings, Markdown, server-rendered content, rich-text components. Everything not wrapped in `t()` stays in the source language.
 - Runtime delivery: keep `t()` calls inside a component or function, not at module level, so the active locale is known at render time.
 
@@ -94,13 +94,13 @@ const items = [{ label: t("Shared with your team") }, { label: "Private" }]; // 
 | `locale`                 | `sourceLocale`                          | Locale compiled in build delivery. `AUTOI18N_LOCALE` is also read; this option wins.                    |
 | `include`                | `["src/**/*.{tsx,jsx,ts,js}"]`          | Globs of source files to scan, relative to the Vite root.                                               |
 | `exclude`                | `["**/*.test.*", "**/node_modules/**"]` | Globs of files to skip.                                                                                 |
-| `directory`              | `".autoi18n"`                           | Folder for `registry.json` and `locales/`.                                                              |
+| `directory`              | `".vite-plugin-ai-auto-i18n"`                           | Folder for `registry.json` and `locales/`.                                                              |
 | `provider`               | `undefined`                             | One provider, or a map `{ primary?, [name]: provider \| undefined }`. `undefined` entries are skipped.  |
 | `failOnMissingProvider`  | `false`                                 | Fail the build if a locale has untranslated messages and no provider is set.                            |
 | `onAmbiguous`            | `"warn"`                                | `"error"` fails the build when duplicate identical strings change count, so their IDs may have moved.  |
 | `orphanRetentionMinutes` | `43200` (30 days)                       | How long removed messages are kept. `0` deletes on next build; `Infinity` keeps forever.                |
 | `localeConcurrency`      | `2`                                     | Locales translated at once.                                                                             |
-| `debug`                  | `false`                                 | Logs each message sent to and received from the provider, prefixed `[autoi18n debug]`.                  |
+| `debug`                  | `false`                                 | Logs each message sent to and received from the provider, prefixed `[vite-plugin-ai-auto-i18n debug]`.                  |
 
 ## Providers
 
@@ -166,9 +166,9 @@ const myProvider: TranslationProvider = {
 Run after installing, from the project root:
 
 ```sh
-node node_modules/vite-plugin-ai-auto-i18n/dist/cli/stats.js --directory .autoi18n --source-locale en --verbose
-node node_modules/vite-plugin-ai-auto-i18n/dist/cli/stats.js --directory .autoi18n --json   # for CI
-node node_modules/vite-plugin-ai-auto-i18n/dist/cli/prune.js --directory .autoi18n --retention-minutes 0
+node node_modules/vite-plugin-ai-auto-i18n/dist/cli/stats.js --directory .vite-plugin-ai-auto-i18n --source-locale en --verbose
+node node_modules/vite-plugin-ai-auto-i18n/dist/cli/stats.js --directory .vite-plugin-ai-auto-i18n --json   # for CI
+node node_modules/vite-plugin-ai-auto-i18n/dist/cli/prune.js --directory .vite-plugin-ai-auto-i18n --retention-minutes 0
 ```
 
 - `stats` reports per locale: translated, coverage, missing, outdated (source changed since translation), and orphaned keys.
@@ -179,7 +179,7 @@ node node_modules/vite-plugin-ai-auto-i18n/dist/cli/prune.js --directory .autoi1
 1. Runtime delivery shows the source text until a locale's catalogue has loaded.
 2. Duplicate identical strings are paired by source order. Reordered indistinguishable duplicates are reported through `onAmbiguous`, not resolved.
 3. Fingerprints use the source text only. Editing a message's text changes its ID and re-translates it.
-4. The version is beta. Configuration options and `.autoi18n/` formats are meant to stay stable.
+4. The version is beta. Configuration options and `.vite-plugin-ai-auto-i18n/` formats are meant to stay stable.
 
 ## Links
 

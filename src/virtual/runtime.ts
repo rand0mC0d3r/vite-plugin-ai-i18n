@@ -13,12 +13,12 @@ function toJsStringLiteral(value: string): string {
 }
 
 /** LocalStorage key that keeps the locale the user picked, for apps whose module-scope messages need a page reload. */
-const LOCALE_STORAGE_KEY = "autoi18n:locale";
+const LOCALE_STORAGE_KEY = "vite-plugin-ai-auto-i18n:locale";
 
 /**
- * Builds the `virtual:autoi18n` module. It is plain JavaScript because it runs in the browser and must not import the
- * plugin itself, so the shared helpers are embedded with `toString()`. Those helpers must stay self-contained (see
- * their doc comments).
+ * Builds the `virtual:vite-plugin-ai-auto-i18n` module. It is plain JavaScript because it runs in the browser and must
+ * not import the plugin itself, so the shared helpers are embedded with `toString()`. Those helpers must stay
+ * self-contained (see their doc comments).
  *
  * With `persistLocale`, the chosen locale is stored and applied before any importer evaluates, and switching reloads
  * the page. This is needed when `t()` runs at module scope, because that text is only translated once at import time.
@@ -58,13 +58,13 @@ export function createRuntimeModule(
     `  try {`,
     `    catalog = await loadLocale(selected);`,
     `  } catch (error) {`,
-    `    console.warn('autoi18n: could not load "' + selected + '", falling back to "' + sourceLocale + '".', error);`,
+    `    console.warn('vite-plugin-ai-auto-i18n: could not load "' + selected + '", falling back to "' + sourceLocale + '".', error);`,
     `    selected = sourceLocale;`,
     `    try {`,
     `      catalog = await loadLocale(selected);`,
     `    } catch (fallbackError) {`,
     `      // Keep the current locale and messages so the UI stays consistent. Texts without a catalogue show their source.`,
-    `      console.error('autoi18n: could not load the source catalogue "' + sourceLocale + '".', fallbackError);`,
+    `      console.error('vite-plugin-ai-auto-i18n: could not load the source catalogue "' + sourceLocale + '".', fallbackError);`,
     `      return;`,
     `    }`,
     `  }`,
@@ -118,7 +118,7 @@ export function createRuntimeModule(
         `  try {`,
         `    localStorage.setItem(localeStorageKey, selected);`,
         `  } catch (error) {`,
-        `    console.warn('autoi18n: could not save the locale, so module-scope texts keep their current language.', error);`,
+        `    console.warn('vite-plugin-ai-auto-i18n: could not save the locale, so module-scope texts keep their current language.', error);`,
         `    return applyLocale(selected);`,
         `  }`,
         `  location.reload();`,
@@ -128,7 +128,7 @@ export function createRuntimeModule(
   const hmr = [
     `// Dev server pushes the catalogues that changed after a source change; no page reload is needed.`,
     `if (import.meta.hot) {`,
-    `  import.meta.hot.on("autoi18n:update", data => {`,
+    `  import.meta.hot.on("vite-plugin-ai-auto-i18n:update", data => {`,
     `    for (const [locale, catalog] of Object.entries(data.catalogs)) loadLocale.prime(locale, catalog);`,
     `    if (!data.catalogs[currentLocale]) return;`,
     `    messages = data.catalogs[currentLocale];`,

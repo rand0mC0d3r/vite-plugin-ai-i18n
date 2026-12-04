@@ -153,7 +153,7 @@ export function reconcile(registry: Registry, messages: ExtractedMessage[]): Rec
   for (const entry of Object.values(registry.entries)) if (!seen.has(entry.id)) entry.status = "orphaned";
   const resolved = messages.map((message): ResolvedMessage => {
     const id = assigned.get(message);
-    if (id === undefined) throw new Error(`autoi18n: no message ID was assigned to ${message.file}:${message.start}`);
+    if (id === undefined) throw new Error(`vite-plugin-ai-auto-i18n: no message ID was assigned to ${message.file}:${message.start}`);
     return { ...message, id };
   });
   return { registry, ambiguous, messages: resolved };

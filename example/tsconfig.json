@@ -5,7 +5,7 @@
     "rootDir": "..",
     "types": ["node", "vite/client"],
     "paths": {
-      "vite-plugin-ai-auto-i18n": ["../src/runtime/index.ts"],
+      "vite-plugin-ai-auto-i18n/tools": ["../src/runtime/index.ts"],
       "vite-plugin-ai-auto-i18n/runtime": ["../src/runtime/index.ts"]
     }
   },

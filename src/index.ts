@@ -10,7 +10,7 @@ import { reporterFor, Syncer } from "./sync.js";
 import { createRuntimeModule } from "./virtual/runtime.js";
 
 /** HMR event name that carries updated catalogues to the browser in dev. */
-const UPDATE_EVENT = "autoi18n:update";
+const UPDATE_EVENT = "vite-plugin-ai-auto-i18n:update";
 /** Delay before a burst of file add/remove events triggers one re-index. */
 const WATCH_DEBOUNCE_MS = 150;
 /** Id of the runtime module as Vite stores it after resolveId. */
@@ -77,7 +77,7 @@ export default function autoI18n(options: AutoI18nOptions): Plugin {
       pushCatalogs(await syncer.runSync(reporterFor(config.logger), changedFile));
       reloadIfRuntimeModeChanged();
     } catch (error) {
-      config.logger.error(`autoi18n: re-translation failed: ${(error as Error).message}`);
+      config.logger.error(`vite-plugin-ai-auto-i18n: re-translation failed: ${(error as Error).message}`);
     }
   }
 
@@ -88,7 +88,7 @@ export default function autoI18n(options: AutoI18nOptions): Plugin {
   }
 
   return {
-    name: "vite-plugin-autoi18n",
+    name: "vite-plugin-ai-auto-i18n",
     enforce: "pre",
     configResolved(resolved) {
       config = resolved;
@@ -96,7 +96,7 @@ export default function autoI18n(options: AutoI18nOptions): Plugin {
       const selected = syncer.selectedLocale();
       if (selected !== sourceLocale && !options.locales.includes(selected)) {
         throw new Error(
-          `autoi18n: locale "${selected}" is not one of the configured locales (${options.locales.join(", ")}).`,
+          `vite-plugin-ai-auto-i18n: locale "${selected}" is not one of the configured locales (${options.locales.join(", ")}).`,
         );
       }
     },
@@ -138,7 +138,7 @@ export default function autoI18n(options: AutoI18nOptions): Plugin {
       if (!messages || codeHash !== state.hashOf(file)) {
         if (!state.warnedFiles.has(file)) {
           state.warnedFiles.add(file);
-          this.warn(`autoi18n: ${file} changed while it was being indexed; its messages are left untranslated.`);
+          this.warn(`vite-plugin-ai-auto-i18n: ${file} changed while it was being indexed; its messages are left untranslated.`);
         }
         return null;
       }

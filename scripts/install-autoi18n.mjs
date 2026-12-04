@@ -61,8 +61,8 @@ Next steps (for you or your AI agent):
          };
        });
 
-  2. Fill in a key in .env.local, then run "vite build" to generate .autoi18n/.
-  3. Commit .autoi18n/ so existing translations are reused.
+  2. Fill in a key in .env.local, then run "vite build" to generate .vite-plugin-ai-auto-i18n/.
+  3. Commit .vite-plugin-ai-auto-i18n/ so existing translations are reused.
   Full reference: node_modules/${PACKAGE_NAME}/llms.txt
 `;
 

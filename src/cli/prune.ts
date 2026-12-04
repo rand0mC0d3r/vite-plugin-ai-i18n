@@ -30,7 +30,7 @@ async function pruneLocaleFiles(
  */
 function parseArgs(argv: string[]) {
   const args = parseCliArgs<{ directory: string; retentionMinutes: number; debug: boolean }>(argv, {
-    directory: ".autoi18n",
+    directory: ".vite-plugin-ai-auto-i18n",
     retentionMinutes: DEFAULT_ORPHAN_RETENTION_MINUTES,
     debug: false,
   });
@@ -47,7 +47,7 @@ async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const registryFile = path.resolve(process.cwd(), args.directory, "registry.json");
   if (!existsSync(registryFile)) {
-    console.log(`autoi18n: no registry found at ${registryFile}; nothing to prune.`);
+    console.log(`vite-plugin-ai-auto-i18n: no registry found at ${registryFile}; nothing to prune.`);
     return;
   }
   const registry = await loadRegistry(registryFile, (message) => console.warn(message));
@@ -67,13 +67,13 @@ async function main(): Promise<void> {
     }
   }
   console.log(
-    `autoi18n: removed ${removed.length} registry entries orphaned for more than ${args.retentionMinutes} minutes.`,
+    `vite-plugin-ai-auto-i18n: removed ${removed.length} registry entries orphaned for more than ${args.retentionMinutes} minutes.`,
   );
-  if (catalogs.length) console.log(`autoi18n: removed stale keys from ${catalogs.length} locale files.`);
+  if (catalogs.length) console.log(`vite-plugin-ai-auto-i18n: removed stale keys from ${catalogs.length} locale files.`);
 }
 
 // eslint-disable-next-line bun/no-side-effects-on-import -- CLI entry point, runs when the bin is executed
 main().catch((error) => {
-  console.error(`autoi18n: ${(error as Error).message}`);
+  console.error(`vite-plugin-ai-auto-i18n: ${(error as Error).message}`);
   process.exitCode = 1;
 });

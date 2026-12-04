@@ -12,7 +12,7 @@ import { listLocaleFiles, parseCliArgs } from "./common.js";
  */
 function parseArgs(argv: string[]) {
   return parseCliArgs<{ directory: string; sourceLocale: string; json: boolean; verbose: boolean }>(argv, {
-    directory: ".autoi18n",
+    directory: ".vite-plugin-ai-auto-i18n",
     sourceLocale: "en",
     json: false,
     verbose: false,
@@ -97,7 +97,7 @@ async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   const registryFile = path.resolve(process.cwd(), args.directory, "registry.json");
   if (!existsSync(registryFile)) {
-    console.log(`autoi18n: no registry found at ${registryFile}; nothing to report.`);
+    console.log(`vite-plugin-ai-auto-i18n: no registry found at ${registryFile}; nothing to report.`);
     return;
   }
   const localesDir = path.join(path.dirname(registryFile), "locales");
@@ -111,6 +111,6 @@ async function main(): Promise<void> {
 
 // eslint-disable-next-line bun/no-side-effects-on-import -- CLI entry point, runs when the bin is executed
 main().catch((error) => {
-  console.error(`autoi18n: ${(error as Error).message}`);
+  console.error(`vite-plugin-ai-auto-i18n: ${(error as Error).message}`);
   process.exitCode = 1;
 });

@@ -21,7 +21,7 @@ export const emptyLocaleFile = (): LocaleFile => ({ messages: {}, sources: {} })
 
 /** Path of a locale's file inside the output directory, e.g. `<outDir>/de.json`. */
 export function localeFilePath(outDir: string, locale: string): string {
-  if (!LOCALE_TAG.test(locale)) throw new Error(`autoi18n: "${locale}" is not a valid locale tag.`);
+  if (!LOCALE_TAG.test(locale)) throw new Error(`vite-plugin-ai-auto-i18n: "${locale}" is not a valid locale tag.`);
   return path.join(outDir, `${locale}.json`);
 }
 
@@ -30,7 +30,7 @@ const stringValues = (record: Record<string, unknown>, warn?: (message: string) 
   const catalog: Catalog = {};
   for (const [id, value] of Object.entries(record)) {
     if (typeof value === "string") catalog[id] = value;
-    else warn?.(`autoi18n: dropped non-text value for "${id}" in ${file}.`);
+    else warn?.(`vite-plugin-ai-auto-i18n: dropped non-text value for "${id}" in ${file}.`);
   }
   return catalog;
 };
@@ -80,14 +80,14 @@ export async function loadRegistry(file: string, warn?: (message: string) => voi
   if (parsed === null) return emptyRegistry();
   const header = registryFileSchema(parsed);
   if (header instanceof ArkErrors) {
-    warn?.(`autoi18n: ${file} has an unsupported format; message IDs will be regenerated.`);
+    warn?.(`vite-plugin-ai-auto-i18n: ${file} has an unsupported format; message IDs will be regenerated.`);
     return emptyRegistry();
   }
   const entries: Record<string, RegistryEntry> = {};
   for (const [key, value] of Object.entries(header.entries)) {
     const entry = registryEntrySchema(value);
     if (!(entry instanceof ArkErrors)) entries[key] = entry;
-    else warn?.(`autoi18n: dropped invalid registry entry "${key}" in ${file}.`);
+    else warn?.(`vite-plugin-ai-auto-i18n: dropped invalid registry entry "${key}" in ${file}.`);
   }
   return { version: 1, entries };
 }
