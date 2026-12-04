@@ -1,11 +1,10 @@
 import path from "node:path";
 
-import { ArkErrors } from "arktype";
-
 import { emptyRegistry } from "../identity/registry.js";
 import { pluginError, pluginMessage } from "../messages.js";
 import { LOCALE_TAG, localeFileSchema, registryEntrySchema, registryFileSchema } from "../schemas.js";
 import type { Catalog, Registry, RegistryEntry } from "../types.js";
+import { safeParse } from "../validator.js";
 import { readJsonFile, toJson, writeFileIfChanged } from "./files.js";
 
 /**
@@ -42,9 +41,12 @@ const stringValues = (record: Record<string, unknown>, warn?: (message: string) 
  */
 export async function readLocaleFile(file: string, warn?: (message: string) => void): Promise<LocaleFile> {
   const parsed = await readJsonFile<unknown>(file, null, warn);
-  const result = localeFileSchema(parsed);
-  if (result instanceof ArkErrors) return emptyLocaleFile();
-  return { messages: stringValues(result.messages, warn, file), sources: stringValues(result.sources, warn, file) };
+  const result = safeParse(localeFileSchema, parsed);
+  if (!result.ok) return emptyLocaleFile();
+  return {
+    messages: stringValues(result.value.messages, warn, file),
+    sources: stringValues(result.value.sources, warn, file),
+  };
 }
 
 /** Writes a locale file, leaving it untouched when its content has not changed. */
@@ -79,15 +81,15 @@ export function pruneLocaleFile(file: LocaleFile, keep: ReadonlySet<string>): { 
 export async function loadRegistry(file: string, warn?: (message: string) => void): Promise<Registry> {
   const parsed = await readJsonFile<unknown>(file, null, warn);
   if (parsed === null) return emptyRegistry();
-  const header = registryFileSchema(parsed);
-  if (header instanceof ArkErrors) {
+  const header = safeParse(registryFileSchema, parsed);
+  if (!header.ok) {
     warn?.(pluginMessage(`${file} has an unsupported format; message IDs will be regenerated.`));
     return emptyRegistry();
   }
   const entries: Record<string, RegistryEntry> = {};
-  for (const [key, value] of Object.entries(header.entries)) {
-    const entry = registryEntrySchema(value);
-    if (!(entry instanceof ArkErrors)) entries[key] = entry;
+  for (const [key, value] of Object.entries(header.value.entries)) {
+    const entry = safeParse(registryEntrySchema, value);
+    if (entry.ok) entries[key] = entry.value;
     else warn?.(pluginMessage(`dropped invalid registry entry "${key}" in ${file}.`));
   }
   return { version: 1, entries };

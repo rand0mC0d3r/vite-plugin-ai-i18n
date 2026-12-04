@@ -285,6 +285,18 @@ describe("locale configuration", () => {
   it("rejects malformed options when the config hook runs", () => {
     expect(() => configure({ locales: ["de"], localeConcurrency: NaN })).toThrow(/invalid options.*localeConcurrency/);
     expect(() => configure({ locales: "de" })).toThrow(/invalid options.*locales/);
+    expect(() => configure({ locales: ["de"], localeConcurrency: 0 })).toThrow(/invalid options.*localeConcurrency/);
+    expect(() => configure({ locales: ["de"], orphanRetentionMinutes: -1 })).toThrow(
+      /invalid options.*orphanRetentionMinutes/,
+    );
+    expect(() => configure({ locales: ["de"], delivry: "build" })).toThrow(/invalid options.*delivry/);
+    expect(() => configure({ locales: ["en"], directory: "" })).toThrow(/invalid options.*directory/);
+  });
+
+  it("accepts an explicit undefined and an infinite retention for optional options", () => {
+    expect(() =>
+      configure({ locales: ["en"], sourceLocale: undefined, orphanRetentionMinutes: Infinity, debug: undefined }),
+    ).not.toThrow();
   });
 
   it("rejects locale values that are not BCP 47 tags, since they become file names", () => {

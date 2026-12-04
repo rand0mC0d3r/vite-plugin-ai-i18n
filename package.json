@@ -69,7 +69,6 @@
   },
   "dependencies": {
     "@formatjs/icu-messageformat-parser": "^3.5.23",
-    "arktype": "3.0.3",
     "intl-messageformat": "12.2.1",
     "magic-string": "^1.4.5"
   },

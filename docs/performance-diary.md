@@ -4,6 +4,20 @@ Lessons from performance work on the plugin: what helped, what regressed, and wh
 
 Standing rules still apply: `bun run check` must be green and `src/**` coverage must stay at or above 95% on all four metrics.
 
+## 2026-12-05: hand-rolled validator in place of arktype
+
+Replaced the `arktype` runtime dependency with [validator.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/validator.ts). The schemas in [schemas.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/schemas.ts) use it for registry entries, locale files, provider replies and options.
+
+**What worked**
+
+- Passing a relative issues array and prefixing keys only on failure. Successful checks no longer build a `[...path, key]` array for every field. Registry load of 5,000 entries went from about 3.0 ms to 1.5 ms (p50).
+- Hoisting `Object.entries(shape)` and the known-key set out of the `object` check closure. This took the first version from about 4.8 ms to about 3.0 ms.
+
+**What to know**
+
+- arktype is still faster on the same 5,000-entry registry load: about 0.38 ms against 1.5 ms (p50). That is roughly 4x. The gap is accepted, since registry loads are not on a hot path, but check this number before adding per-field work to `object`.
+- Measured with a scratch benchmark outside the repo, not a file in the repo. Numbers are from one machine and are approximate.
+
 ## 2026-12-03: small wins, and a cache-shape regression that was reverted
 
 **What worked**

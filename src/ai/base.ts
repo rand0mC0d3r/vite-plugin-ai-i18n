@@ -1,9 +1,8 @@
-import { ArkErrors } from "arktype";
-
 import { Semaphore } from "../core/concurrency.js";
 import { PartialTranslationError } from "../errors.js";
 import { translationMapSchema } from "../schemas.js";
 import type { Catalog, TranslateInput, TranslationProvider, TranslationRequest } from "../types.js";
+import { safeParse, type Schema } from "../validator.js";
 
 /** Upper bound on how long a `Retry-After` header can delay a retry. */
 const MAX_RETRY_AFTER_MS = 60_000;
@@ -178,12 +177,12 @@ export abstract class BatchedProvider<O extends BatchedProviderOptions> implemen
     url: string,
     headers: Record<string, string>,
     body: unknown,
-    parse: (data: unknown) => E | ArkErrors,
+    schema: Schema<E>,
     text: (envelope: E) => string | undefined,
     input: TranslateInput,
   ): Promise<Catalog> {
-    const envelope = parse(await this.post(url, headers, body));
-    return this.toCatalog(envelope instanceof ArkErrors ? undefined : text(envelope), input.messages);
+    const envelope = safeParse(schema, await this.post(url, headers, body));
+    return this.toCatalog(envelope.ok ? text(envelope.value) : undefined, input.messages);
   }
 
   /**
@@ -199,12 +198,12 @@ export abstract class BatchedProvider<O extends BatchedProviderOptions> implemen
     } catch {
       throw new ProviderError("Translation provider returned invalid JSON", true);
     }
-    const map = translationMapSchema(parsed);
-    if (map instanceof ArkErrors) throw new ProviderError("Translation provider returned a non-object", true);
+    const map = safeParse(translationMapSchema, parsed);
+    if (!map.ok) throw new ProviderError("Translation provider returned a non-object", true);
     // Keep only usable strings for the IDs that were requested; the caller decides what to do with the rest.
     const requested = new Set(messages.map((m) => m.id));
     const result: Catalog = {};
-    for (const [id, text] of Object.entries(map)) {
+    for (const [id, text] of Object.entries(map.value)) {
       if (requested.has(id) && typeof text === "string" && text.trim()) result[id] = text;
     }
     return result;
