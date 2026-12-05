@@ -12,6 +12,7 @@ export default ({ mode }) => {
     delivery: "runtime",
     failOnMissingProvider: true,
     debug: true,
+    costs: true,
     provider: {
       anthropic: hostedFromEnv(HostedService.Anthropic, { apiKey: env.ANTHROPIC_API_KEY, model: env.ANTHROPIC_MODEL }),
       openai: hostedFromEnv(HostedService.OpenAI, { apiKey: env.OPENAI_API_KEY, model: env.OPENAI_MODEL }),

@@ -7,7 +7,7 @@
       "dependencies": {
         "react": "19.3.1",
         "react-dom": "^19.3.1",
-        "vite-plugin-ai-auto-i18n": "^0.9.48",
+        "vite-plugin-ai-auto-i18n": "0.9.53",
       },
       "devDependencies": {
         "@types/node": "26.6.11",
@@ -86,8 +86,6 @@
 
     "@vitejs/plugin-react": ["@vitejs/plugin-react@6.3.1", "", { "dependencies": { "@rolldown/pluginutils": "^1.1.1" }, "peerDependencies": { "@rolldown/plugin-babel": "^0.1.7 || ^0.2.0 || ^0.3.0", "babel-plugin-react-compiler": "^1.0.0", "oxc-transform-react": ">=0.152.0 <0.157.0", "vite": "^8.0.0" }, "optionalPeers": ["@rolldown/plugin-babel", "babel-plugin-react-compiler", "oxc-transform-react"] }, "sha512-kYc/mQZ8hnpFXNJXdrbm6kUbLya+V+Q5o3V2j06tR+4lVSyY9Pgx0eBw+eYTVseNUiMY2hr/3PM/EHVOYNKuHw=="],
 
-    "arktype": ["arktype@3.0.3", "", { "bin": { "ark": "out/cli.js" } }, "sha512-qDU2UwQuH34PdzFGXBHEB5Ihp1KyDATpVQTzqU3ioiRaNAo1Ye/3TCKCkSAdI1oWMPzEUD06eEu+gFgIWVBPmA=="],
-
     "csstype": ["csstype@3.2.4", "", {}, "sha512-PoKaoPzQapnEoqUSnHx1u6W6ku8CVEgKsnpmmzU3m1nwkidpPBQ8V/Zq2+bWNrsOKoKLwTGdbx6xF7BXP1zLVQ=="],
 
     "detect-libc": ["detect-libc@2.1.2", "", {}, "sha512-Btj2BOOO83o3WyH59e8MgXsxEQVcarkUOpEYrubB0urwnN10yQ364rsiByU11nZlqWYZm05i/of7io4mzihBtQ=="],
@@ -152,6 +150,6 @@
 
     "vite": ["vite@8.4.1", "", { "dependencies": { "lightningcss": "^1.33.0", "picomatch": "^4.0.7", "postcss": "^8.5.34", "rolldown": "~1.3.4", "tinyglobby": "^0.2.17" }, "optionalDependencies": { "fsevents": "~2.3.3", "napi-windows-process-start-time": "^0.1.0" }, "peerDependencies": { "@types/node": "^20.19.0 || >=22.12.0", "@vitejs/devtools": "^0.7.1 || ^0.8.0", "esbuild": "^0.27.0 || ^0.28.0", "jiti": ">=1.21.0", "less": "^4.0.0", "sass": "^1.70.0", "sass-embedded": "^1.70.0", "stylus": ">=0.54.8", "sugarss": "^5.0.0", "terser": "^5.16.0", "tsx": "^4.8.1", "yaml": "^2.4.2" }, "optionalPeers": ["@types/node", "@vitejs/devtools", "esbuild", "jiti", "less", "sass", "sass-embedded", "stylus", "sugarss", "terser", "tsx", "yaml"], "bin": { "vite": "bin/vite.js" } }, "sha512-2bl8n3+GkKBKQQR8CZC+t+3NvjWCBNh9S0Dbfu7hr7+Jjeg71jcZk7uKF6mo8GZXjIws+Nl6jhvAfHUO320VuQ=="],
 
-    "vite-plugin-ai-auto-i18n": ["vite-plugin-ai-auto-i18n@0.9.48", "", { "dependencies": { "@formatjs/icu-messageformat-parser": "^3.5.23", "arktype": "3.0.3", "intl-messageformat": "12.2.1", "magic-string": "^1.4.5" }, "peerDependencies": { "rolldown": "^1.0.0", "vite": ">=8.0.0" } }, "sha512-nDTD7TBBILehgbcJ1Kt1fB8tTWilVySIhO48qfKTl+xGxUBwsJ4g+P7zN83JSbqNNW9DtQU6xkMC+8V/chfJIQ=="],
+    "vite-plugin-ai-auto-i18n": ["vite-plugin-ai-auto-i18n@0.9.53", "", { "dependencies": { "@formatjs/icu-messageformat-parser": "^3.5.23", "intl-messageformat": "12.2.1", "magic-string": "^1.4.5" }, "peerDependencies": { "rolldown": "~1.3.4", "vite": ">=8.0.0" }, "bin": { "vite-i18n": "dist/cli/bin.js" } }, "sha512-Cby4pHPVbIidisspZpBilrit6iX3bK+7/IX7Cc41WXDSSRlzA238Km6wbyi0E0N14g/a3acGWiXY8skKMmYsuA=="],
   }
 }
