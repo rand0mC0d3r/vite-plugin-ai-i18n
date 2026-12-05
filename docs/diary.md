@@ -8,6 +8,15 @@ Keep this diary updated as you work. Add a dated entry for each new lesson, and 
 
 The comparison's bottom bar is one line, cut to the terminal width by `screenLine`. At 80 columns it already hides the end of the bar (`q quit`), so a hint added at the end is only visible from about 111 columns. Put a new hint earlier if it must show on narrow terminals, but that hides the hints before it. Wrapping the bar onto two lines would need `COMPARE_CHROME` to change as well.
 
+## 2026-12-05: Browse is the default CLI command
+
+`vite-i18n` with no command, or with options only (for example `--source-locale de`), runs `browse`. `help`, `--help` and `-h` still print usage, and unknown named commands still fail. The default is decided in `runCli` in [run.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/cli/run.ts), where an argument list that is empty or starts with `-` means the implicit command.
+
+**What to remember**
+
+- Without a terminal, a bare `vite-i18n` now exits 1 with "browse needs an interactive terminal" instead of printing usage. Scripts and CI must pass `help` or `browse --list`.
+- A test that runs `browse` with no `--root` reads `process.cwd()`. Stub `process.cwd` to the temporary project root, or the test looks in the repository and finds no catalogue.
+
 ## 2026-12-05: `costs` option for logging translation usage
 
 Added `costs: boolean` (default `false`). When `true`, each AI request that produced translations logs one line with the time, locale pair, message IDs, provider and model, input and output tokens, and estimated USD cost. The feature is in [costs.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/costs.ts), with usage reported through the optional `onUsage` callback in [translate.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/core/translate.ts).

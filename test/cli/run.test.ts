@@ -66,11 +66,11 @@ describe("runCli", () => {
   });
 
   describe("help and unknown commands", () => {
-    it.each([[[]], [["help"]], [["--help"]], [["-h"]], [["prune", "--help"]]])(
+    it.each([[["help"]], [["--help"]], [["-h"]], [["prune", "--help"]], [["browse", "-h"]]])(
       "prints usage and exits 0 for %j",
       async (argv) => {
         expect(await runCli(argv)).toBe(0);
-        expect(printed(vi.mocked(console.log))).toContain("Usage: vite-i18n <command> [options]");
+        expect(printed(vi.mocked(console.log))).toContain("Usage: vite-i18n [command] [options]");
       },
     );
 
@@ -223,6 +223,28 @@ describe("runCli", () => {
   });
 
   describe("browse", () => {
+    it("runs browse when no command is given, or when only options are", async () => {
+      await writeFile(path.join(outDir, "locales", "de.json"), JSON.stringify({ messages: {}, sources: {} }));
+      vi.spyOn(process, "cwd").mockReturnValue(root);
+      restoreTTY();
+      restoreTTY = setTTY(true);
+
+      expect(await runCli([])).toBe(0);
+      expect(await runCli(["--source-locale", "de"])).toBe(0);
+      expect(browser.run).toHaveBeenCalledTimes(2);
+      expect(browser.run).toHaveBeenLastCalledWith(
+        [expect.objectContaining({ locale: "de" })],
+        "de",
+        expect.anything(),
+      );
+    });
+
+    it("rejects an unknown option given without a command", async () => {
+      expect(await runCli(["--bogus", "--root", root])).toBe(1);
+      expect(printed(vi.mocked(console.error))).toContain("--bogus");
+      expect(browser.run).not.toHaveBeenCalled();
+    });
+
     it("lists the languages with --list without a terminal", async () => {
       await writeFile(path.join(outDir, "locales", "de.json"), JSON.stringify({ messages: {}, sources: {} }));
       await writeFile(

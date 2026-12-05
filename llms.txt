@@ -171,7 +171,7 @@ const myProvider: TranslationProvider = {
 
 ## Maintenance CLIs
 
-Run after installing, from the project root. The `vite-i18n` bin has three subcommands; the same functions are available from code via `import { prune, stats, listLanguages } from "vite-plugin-ai-auto-i18n/cli"`, which return data and do not touch `process.argv`:
+Run after installing, from the project root. The `vite-i18n` bin has three subcommands, and `browse` runs when no command is given (`npx vite-i18n` opens the interactive browser). The same functions are available from code via `import { prune, stats, listLanguages } from "vite-plugin-ai-auto-i18n/cli"`, which return data and do not touch `process.argv`:
 
 ```sh
 npx vite-i18n stats --directory .vite-plugin-ai-auto-i18n --source-locale en --verbose

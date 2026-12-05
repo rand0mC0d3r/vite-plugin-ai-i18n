@@ -11,12 +11,15 @@ import { formatStatsReport, stats } from "./stats.js";
 
 const HELP_COMMANDS = new Set(["help", "--help", "-h"]);
 
-const USAGE = `Usage: vite-i18n <command> [options]
+/** The command that runs when none is given, or when the arguments start with an option. */
+const DEFAULT_COMMAND = "browse";
+
+const USAGE = `Usage: vite-i18n [command] [options]
 
 Commands:
   prune    Remove orphaned registry entries and the locale files and keys they leave behind
   stats    Print registry counts, translation coverage and orphaned entries
-  browse   Browse the translation files in an interactive terminal
+  browse   Browse the translation files in an interactive terminal (default)
 
 Options shared by every command:
   --root <dir>        Vite root that holds ${CONFIG_FILE_NAME} (default: the current directory)
@@ -120,7 +123,10 @@ async function runBrowse(args: string[]): Promise<void> {
  * and errors itself. Errors are printed to stderr and give exit code 1. It never sets `process.exitCode`.
  */
 export async function runCli(argv: string[]): Promise<number> {
-  const [command = "help", ...args] = argv;
+  const [first = "", ...rest] = argv;
+  const implicit = first === "" || first.startsWith("-");
+  const command = implicit ? DEFAULT_COMMAND : first;
+  const args = implicit ? argv : rest;
   if (HELP_COMMANDS.has(command) || args.some((arg) => arg === "--help" || arg === "-h")) {
     console.log(USAGE);
     return 0;

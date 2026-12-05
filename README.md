@@ -916,7 +916,7 @@ Messages removed from the source are kept as orphans in `registry.json`, so thei
 
 ### Command-line tool and programmatic API
 
-The package ships one bin, `vite-i18n`, with three subcommands: `prune`, `stats` and `browse`. Run them from the project with `npx vite-i18n <command>` and the options listed below.
+The package ships one bin, `vite-i18n`, with three subcommands: `prune`, `stats` and `browse`. Run them from the project with `npx vite-i18n <command>` and the options listed below. With no command, `npx vite-i18n` runs `browse`, and so does `npx vite-i18n --source-locale de`, which gives options without a command.
 
 The same functions are exported from `vite-plugin-ai-auto-i18n/cli` for scripts and tooling. They take the options as an object, return data, and never read `process.argv`, set `process.exitCode`, or print on their own:
 
@@ -1004,7 +1004,7 @@ A missing translation shows as `(missing)`. The interactive view needs a termina
 
 Output is coloured only when it goes to a terminal. Progress is green when complete, yellow when partial and red when empty, the two column headings are coloured, missing translations are red italic, the cursor row is inverted, and the target line in the details preview is bold yellow. Set `NO_COLOR` (any non-empty value) or `TERM=dumb` to turn colour off.
 
-Installed packages run `npx vite-i18n browse` with the same options.
+Installed packages run `npx vite-i18n browse` with the same options, or just `npx vite-i18n`, since `browse` is the default command.
 
 ### Debugging
 
