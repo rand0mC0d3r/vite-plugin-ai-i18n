@@ -36,7 +36,8 @@ export interface ComparisonRow {
 
 /** The screen being shown: the language list, or two languages side by side with the cursor on one row. */
 export type BrowseState =
-  { view: "languages"; selected: number } | { view: "compare"; left: number; right: number; row: number };
+  | { view: "languages"; selected: number }
+  | { view: "compare"; left: number; right: number; row: number; preview: boolean };
 
 type CompareState = Extract<BrowseState, { view: "compare" }>;
 
@@ -208,8 +209,8 @@ export function formatLanguageList(languages: Language[], sourceLocale: string, 
 /**
  * Applies one keypress and returns the next screen, or `null` when the user quits. In the language list, Enter opens
  * the comparison with the source language on the right, or the next language when the selected one is the source. In
- * the comparison, ←/→ change the left language, Tab and Shift+Tab change the right one, and Escape or Backspace go back
- * to the list.
+ * the comparison, ←/→ change the left language, Tab and Shift+Tab change the right one, p shows or hides the details
+ * pane, and Escape or Backspace go back to the list.
  */
 export function reduceKey(
   state: BrowseState,
@@ -243,7 +244,7 @@ function reduceLanguages(selected: number, key: BrowseKey, languages: Language[]
 function openComparison(selected: number, languages: Language[], sourceLocale: string): CompareState {
   const source = languages.findIndex(({ locale }) => locale === sourceLocale);
   const right = source !== -1 && source !== selected ? source : wrap(selected + 1, languages.length);
-  return { view: "compare", left: selected, right, row: 0 };
+  return { view: "compare", left: selected, right, row: 0, preview: true };
 }
 
 function lastRow(languages: Language[], left: number, right: number): number {
@@ -255,7 +256,7 @@ function reduceComparison(state: CompareState, key: BrowseKey, languages: Langua
   const last = lastRow(languages, state.left, state.right);
   const moveTo = (row: number): CompareState => ({ ...state, row: clamp(row, 0, last) });
   const selectFiles = (left: number, right: number): CompareState => ({
-    view: "compare",
+    ...state,
     left,
     right,
     row: clamp(state.row, 0, lastRow(languages, left, right)),
@@ -281,6 +282,8 @@ function reduceComparison(state: CompareState, key: BrowseKey, languages: Langua
       return selectFiles(wrap(state.left + 1, count), state.right);
     case "tab":
       return selectFiles(state.left, wrap(state.right + (key.shift === true ? -1 : 1), count));
+    case "p":
+      return { ...state, preview: !state.preview };
     case "escape":
     case "backspace":
       return { view: "languages", selected: state.left };
@@ -362,14 +365,15 @@ const plain = (text: string): Segment[] => [{ text }];
 const title = (text: string): Segment[] => [{ role: "title", text }];
 
 /**
- * Widths of the translation columns and the details pane. The pane is 0 wide, and hidden, when the terminal is too
- * narrow to fit both translation columns beside it.
+ * Widths of the translation columns and the details pane. The pane is 0 wide, and hidden, when it is switched off or
+ * when the terminal is too narrow to fit both translation columns beside it.
  */
-function columnLayout(width: number): { column: number; pane: number } {
+function columnLayout(width: number, preview: boolean): { column: number; pane: number } {
+  const fallback = { column: Math.max(8, Math.floor((width - GUTTER - SEPARATOR.length) / 2)), pane: 0 };
+  if (!preview) return fallback;
   const pane = clamp(Math.floor(width * 0.4), PANE_MIN, PANE_MAX);
   const column = Math.floor((width - GUTTER - 2 * SEPARATOR.length - pane) / 2);
-  if (column >= MIN_PANE_COLUMN) return { column, pane };
-  return { column: Math.max(8, Math.floor((width - GUTTER - SEPARATOR.length) / 2)), pane: 0 };
+  return column >= MIN_PANE_COLUMN ? { column, pane } : fallback;
 }
 
 /**
@@ -436,7 +440,7 @@ function renderComparison(
   const right = languages[state.right];
   const rows = comparisonRows(left.file, right.file);
   const total = messageTotal(languages);
-  const { column, pane } = columnLayout(size.width);
+  const { column, pane } = columnLayout(size.width, state.preview);
   const columns = (first: Segment[], second: Segment[]): Segment[] => [
     ...fit(first, column),
     { role: "rule", text: SEPARATOR },
@@ -482,6 +486,7 @@ function renderComparison(
         ["PgUp/PgDn", " page"],
         ["Esc", " languages"],
         ["q", " quit"],
+        ["p", " toggle preview"],
       ]),
       size.width,
       paint,

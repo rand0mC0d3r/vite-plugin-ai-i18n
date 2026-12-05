@@ -981,7 +981,7 @@ Installed packages run `npx vite-i18n stats` with the same options.
 
 ### Browse CLI
 
-Moves between the translation files in an interactive terminal and shows two languages side by side. A third column, the details pane, describes the selected message: its component, status and first and last seen dates from `registry.json`, the file and line it sits at, and a numbered preview of that line in the source. The pane is hidden when the terminal is narrower than 56 columns.
+Moves between the translation files in an interactive terminal and shows two languages side by side. A third column, the details pane, describes the selected message: its component, status and first and last seen dates from `registry.json`, the file and line it sits at, and a numbered preview of that line in the source. The pane is hidden when the terminal is narrower than 56 columns, and `p` hides or shows it in the comparison.
 
 ```sh
 cd example
@@ -998,7 +998,7 @@ bun run browse -- --directory .vite-plugin-ai-auto-i18n --list   # print languag
 
 Keys in the language list: ↑/↓ move, Enter compares the selected language with the source, `q` quits.
 
-Keys in the comparison: ←/→ change the left language, Tab and Shift+Tab change the right one, ↑/↓ move one message, PgUp/PgDn move ten, Home/End jump, Esc or Backspace return to the list, `q` quits.
+Keys in the comparison: ←/→ change the left language, Tab and Shift+Tab change the right one, ↑/↓ move one message, PgUp/PgDn move ten, Home/End jump, Esc or Backspace return to the list, `p` toggles the details pane, `q` quits.
 
 A missing translation shows as `(missing)`. The interactive view needs a terminal, so use `--list` in scripts.
 

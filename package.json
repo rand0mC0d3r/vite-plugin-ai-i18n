@@ -56,6 +56,7 @@
     }
   },
   "scripts": {
+    "cli": "npx vite-i18n browse --directory example/.vite-plugin-ai-auto-i18n",
     "build": "tsdown",
     "watch": "tsdown --watch",
     "check": "bun -e \"import { runChecks } from './scripts/check.ts'; process.exitCode = runChecks();\"",

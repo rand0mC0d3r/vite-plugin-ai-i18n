@@ -4,6 +4,10 @@ Lessons from feature work on the plugin: what to remember, which checks caught r
 
 Keep this diary updated as you work. Add a dated entry for each new lesson, and do not store these notes in the memory service, which is unavailable for this repository.
 
+## 2026-12-05: Key hints in the browser comparison
+
+The comparison's bottom bar is one line, cut to the terminal width by `screenLine`. At 80 columns it already hides the end of the bar (`q quit`), so a hint added at the end is only visible from about 111 columns. Put a new hint earlier if it must show on narrow terminals, but that hides the hints before it. Wrapping the bar onto two lines would need `COMPARE_CHROME` to change as well.
+
 ## 2026-12-05: `costs` option for logging translation usage
 
 Added `costs: boolean` (default `false`). When `true`, each AI request that produced translations logs one line with the time, locale pair, message IDs, provider and model, input and output tokens, and estimated USD cost. The feature is in [costs.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/costs.ts), with usage reported through the optional `onUsage` callback in [translate.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/core/translate.ts).

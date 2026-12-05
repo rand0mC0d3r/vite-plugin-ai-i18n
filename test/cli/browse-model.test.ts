@@ -31,7 +31,13 @@ const fr = language("fr", { a: "Bonjour", c: "Merci" }, { c: "Thanks" });
 const languages: Language[] = [en, de, fr];
 
 const list = (selected: number): BrowseState => ({ view: "languages", selected });
-const compare = (left: number, right: number, row = 0): BrowseState => ({ view: "compare", left, right, row });
+const compare = (left: number, right: number, row = 0, preview = true): BrowseState => ({
+  view: "compare",
+  left,
+  right,
+  row,
+  preview,
+});
 const press = (state: BrowseState, name: string, extra: { ctrl?: boolean; shift?: boolean } = {}, all = languages) =>
   reduceKey(state, { name, ...extra }, all, "en");
 
@@ -185,6 +191,11 @@ describe("reduceKey", () => {
 
   it("ignores other keys in the comparison", () => {
     expect(press(compare(0, 1, 1), "x")).toEqual(compare(0, 1, 1));
+  });
+
+  it("toggles the details pane on p without moving the cursor or the files", () => {
+    expect(press(compare(0, 1, 1), "p")).toEqual(compare(0, 1, 1, false));
+    expect(press(compare(0, 1, 1, false), "p")).toEqual(compare(0, 1, 1));
   });
 });
 
@@ -353,5 +364,17 @@ describe("details pane", () => {
   it("says so when the comparison has no message to show", () => {
     const empty = [language("en"), language("de")];
     expect(screen(pageInspector, size, plainPaint, empty)).toContain("No message selected.");
+  });
+
+  it("hides the pane when the preview is off and gives the translation columns the full width", () => {
+    const text = renderScreen(compare(0, 1, 0, false), languages, "en", size, plainPaint, pageInspector);
+    expect(text).not.toContain("Details");
+    expect(text).not.toContain("preview");
+    expect(text.split("\n")[0].indexOf("│")).toBe(40);
+  });
+
+  it("offers the preview toggle in the key hints", () => {
+    const wide = { width: 120, height: 24 };
+    expect(screen(pageInspector, wide).split("\n").at(-1)).toContain("p toggle preview");
   });
 });
