@@ -157,6 +157,41 @@ describe("browse", () => {
     expect(Object.keys(saved.entries)).toEqual(["a", "b"]);
   });
 
+  it("shows the costs recorded in the registry, and reloads them after a prune", async () => {
+    const call = (id: string, at: string, cost?: number) => ({
+      id,
+      at,
+      sourceLocale: "en",
+      locale: "de",
+      provider: "openai",
+      model: "gpt-4o",
+      ids: ["a"],
+      inputTokens: 100,
+      outputTokens: 10,
+      cost,
+    });
+    const costs = {
+      c1: call("c1", "2026-11-03T10:00:00.000Z", 0.25),
+      c2: call("c2", "2026-12-01T10:00:00.000Z"),
+    };
+    const registryFile = path.join(root, ".vite-plugin-ai-auto-i18n", "registry.json");
+    await writeFile(registryFile, JSON.stringify({ version: 1, entries: {}, costs }));
+    await writeFile(
+      path.join(root, "vite-i18n.config.js"),
+      `export default { locales: ["en", "de"], sourceLocale: "en" };\n`,
+    );
+
+    await browse({ root, input: stream(true), output: stream(true) });
+
+    const io = browser.run.mock.calls[0]?.[2];
+    expect(io?.costs?.totals).toEqual({ calls: 2, inputTokens: 200, outputTokens: 20, cost: 0.25, unpriced: 1 });
+    expect(io?.costs?.months.map(({ label }) => label)).toEqual(["2026-11", "2026-12"]);
+
+    await writeFile(registryFile, JSON.stringify({ version: 1, entries: {}, costs: { c1: costs.c1 } }));
+    const data = await io?.prune?.();
+    expect(data?.costs.totals.calls).toBe(1);
+  });
+
   it("reports prune as unavailable when the configuration cannot be loaded", async () => {
     await writeFile(
       path.join(root, ".vite-plugin-ai-auto-i18n", "registry.json"),

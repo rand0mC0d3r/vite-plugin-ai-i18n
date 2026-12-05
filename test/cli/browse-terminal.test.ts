@@ -2,6 +2,7 @@ import { PassThrough } from "node:stream";
 
 import { describe, expect, it, vi } from "vitest";
 
+import { NO_COSTS } from "../../src/cli/browse-costs.js";
 import { type Language, NO_INSPECTOR, type PruneNotice } from "../../src/cli/browse-model.js";
 import { type BrowserData, runBrowser } from "../../src/cli/browse-terminal.js";
 
@@ -91,7 +92,7 @@ describe("runBrowser", () => {
     const { input, output, written } = streams();
     const done = runBrowser(languages, "en", { input, output });
     await tick();
-    expect(written()).toContain("Enter compare · x prune · t translate · q quit");
+    expect(written()).toContain("Enter compare · x prune · t translate · c costs · q quit");
     await press(input, "q");
     await done;
 
@@ -123,6 +124,18 @@ describe("runBrowser", () => {
     await plainDone;
   });
 
+  it("opens the costs report on c and returns to the language list on escape", async () => {
+    const { input, output, written } = streams({ tty: true, columns: 80, rows: 12 });
+    const done = runBrowser(languages, "en", { input, output, env: { NO_COLOR: "1" }, costs: NO_COSTS });
+    await tick();
+    await press(input, "c");
+    expect(written()).toContain("No AI calls recorded yet.");
+    await press(input, "\x1b");
+    expect(written()).toContain("Translation files: 2 languages, source en");
+    await press(input, "q");
+    await done;
+  });
+
   describe("prune", () => {
     const pending: PruneNotice = {
       status: "ready",
@@ -133,6 +146,7 @@ describe("runBrowser", () => {
       inspector: NO_INSPECTOR,
       notice: { status: "ready", summary: { orphanedEntries: 0, staleKeys: 0, unconfiguredFiles: 0 } },
       report: undefined,
+      costs: NO_COSTS,
     };
 
     it("asks before pruning: x opens the question, y prunes and redraws with the new notice", async () => {
@@ -149,7 +163,7 @@ describe("runBrowser", () => {
       await press(input, "y");
       expect(prune).toHaveBeenCalledOnce();
       expect(written()).toContain("Prune: nothing to remove.");
-      expect(written()).toContain("Enter compare · x prune · t translate · q quit");
+      expect(written()).toContain("Enter compare · x prune · t translate · c costs · q quit");
 
       await press(input, "q");
       await done;
@@ -162,7 +176,7 @@ describe("runBrowser", () => {
       await tick();
       await press(input, "x", "n");
       expect(prune).not.toHaveBeenCalled();
-      expect(written().endsWith("Enter compare · x prune · t translate · q quit")).toBe(true);
+      expect(written().endsWith("Enter compare · x prune · t translate · c costs · q quit")).toBe(true);
       await press(input, "q");
       await done;
     });
@@ -224,6 +238,7 @@ describe("runBrowser", () => {
         inspector: NO_INSPECTOR,
         notice: { status: "ready", summary: { orphanedEntries: 0, staleKeys: 0, unconfiguredFiles: 0 } },
         report: undefined,
+        costs: NO_COSTS,
         status: "Translated de.",
       });
       await tick();
@@ -248,7 +263,7 @@ describe("runBrowser", () => {
 
     it("ignores t when no translate callback is given, and ignores it on the comparison view", async () => {
       const translate = vi.fn(() =>
-        Promise.resolve({ languages, inspector: NO_INSPECTOR, notice: undefined, report: undefined }),
+        Promise.resolve({ languages, inspector: NO_INSPECTOR, notice: undefined, report: undefined, costs: NO_COSTS }),
       );
       const plain = streams({ tty: true, columns: 80, rows: 12 });
       const plainDone = runBrowser(languages, "en", {

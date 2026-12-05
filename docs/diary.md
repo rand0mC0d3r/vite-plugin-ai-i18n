@@ -4,6 +4,18 @@ Lessons from feature work on the plugin: what to remember, which checks caught r
 
 Keep this diary updated as you work. Add a dated entry for each new lesson, and do not store these notes in the memory service, which is unavailable for this repository.
 
+## 2026-12-05: Costs view in browse
+
+`c` in the language list opens a read-only view of the `costs` object: totals, a table per model and a table per month. The aggregation is the pure `summarizeCosts` in [browse-costs.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/cli/browse-costs.ts). `browse()` loads the registry once through `readRegistryView`, which returns the inspector and the costs together.
+
+**What to remember**
+
+- Months are taken from `at.slice(0, 7)`, which is UTC because the stored timestamp is an ISO UTC string. Changing the timezone means parsing the date, not slicing it.
+- `formatCost` returns `unknown` when every call is unpriced, and `$X (+N unpriced)` when only some are. Unpriced calls still count toward calls and tokens, so the totals stay honest.
+- `reduceKey` gained a trailing `costs` parameter with a default of `NO_COSTS`. Tests that call it positionally still work. `renderScreen` takes ten positional arguments, so pass new data through the same object rather than adding more.
+- The `costs` object has no pruning, unlike `entries`, so the view and the file grow without bound. A retention window would need a decision from the user.
+- When you splice a test file, check `git diff` afterwards. A splice dropped an `it(` header and turned `writeFile(...)` arguments into `writeFile();`, and only the diff showed it.
+
 ## 2026-12-05: Key hints in the browser comparison
 
 The comparison's bottom bar is one line, cut to the terminal width by `screenLine`. At 80 columns it already hides the end of the bar (`q quit`), so a hint added at the end is only visible from about 111 columns. Put a new hint earlier if it must show on narrow terminals, but that hides the hints before it. Wrapping the bar onto two lines would need `COMPARE_CHROME` to change as well.

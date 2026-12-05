@@ -979,9 +979,11 @@ bun run browse -- --directory .vite-plugin-ai-auto-i18n --list --json   # stats 
 
 The language list shows, when a `registry.json` exists, the registry totals (entries, active and orphaned, and average coverage across locales) and the active entries per component. Each translated language then shows its coverage of the active entries, with its missing, outdated and orphaned counts. Without a registry the list shows only the translated counts. `--json` without `--list` is ignored.
 
-Keys in the language list: ↑/↓ move, Enter compares the selected language with the source, `x` prunes, `t` translates every locale, `q` quits. `t` translates the missing and stale messages in every locale, as a build does, then shows the changed locales and the first warning in a status line. The run cannot be cancelled, and keys are ignored until it finishes.
+Keys in the language list: ↑/↓ move, Enter compares the selected language with the source, `x` prunes, `t` translates every locale, `c` opens the costs view, `q` quits. `t` translates the missing and stale messages in every locale, as a build does, then shows the changed locales and the first warning in a status line. The run cannot be cancelled, and keys are ignored until it finishes.
 
 When `browse` starts it evaluates what `prune` would remove and shows the result above the language list: the orphaned registry entries, the stale catalogue keys and the unconfigured locale files, or "nothing to remove". Nothing is changed by this check. Press `x` to review the same summary, then `y` to prune now or any other key to cancel. Pruning reloads the list. The evaluation is read-only, so it is safe to start `browse` at any time.
+
+The costs view (`c`) summarises the calls recorded in the `costs` object of `registry.json`, which needs the `costs` option to be enabled. It shows the totals (calls, input and output tokens, cost), a table per model with its calls, tokens and cost, and a table per month. Months are UTC, taken from the time of each call. A call without a known price still counts toward calls and tokens, and the cost shows as `+N unpriced`. When every call is unpriced, the cost shows as `unknown`. Use ↑/↓ and PgUp/PgDn to scroll, and Esc or Backspace to return to the list. The view is read-only. Without recorded calls it shows a hint to enable the `costs` option.
 
 Keys in the comparison: ←/→ change the left language, Tab and Shift+Tab change the right one, ↑/↓ move one message, PgUp/PgDn move ten, Home/End jump, Esc or Backspace return to the list, `p` toggles the details pane, `q` quits.
 

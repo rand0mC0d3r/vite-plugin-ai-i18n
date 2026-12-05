@@ -2,6 +2,7 @@ import { emitKeypressEvents } from "node:readline";
 import type { Readable, Writable } from "node:stream";
 
 import type { StatsReport } from "../core/stats.js";
+import { type CostSummary, NO_COSTS } from "./browse-costs.js";
 import {
   type BrowseKey,
   type BrowseState,
@@ -46,8 +47,8 @@ function screenSize(output: TerminalOutput): ScreenSize {
 }
 
 /**
- * What the browser shows: the languages, the details inspector, the prune notice, the registry statistics and a status
- * line.
+ * What the browser shows: the languages, the details inspector, the prune notice, the registry statistics, the recorded
+ * costs and a status line.
  */
 export interface BrowserData {
   languages: Language[];
@@ -55,6 +56,8 @@ export interface BrowserData {
   notice: PruneNotice | undefined;
   /** `undefined` when there is no registry yet. */
   report: StatsReport | undefined;
+  /** Totals of the AI calls recorded in the registry, shown by the costs report. */
+  costs: CostSummary;
   /** Outcome of the last translation run, shown in the status line until the next action. */
   status?: string;
 }
@@ -78,6 +81,7 @@ export function runBrowser(
     inspector?: Inspector;
     notice?: PruneNotice;
     report?: StatsReport | undefined;
+    costs?: CostSummary;
     prune?: () => Promise<BrowserData>;
     translate?: () => Promise<BrowserData>;
   },
@@ -91,6 +95,7 @@ export function runBrowser(
       inspector: io.inspector ?? NO_INSPECTOR,
       notice: io.notice,
       report: io.report,
+      costs: io.costs ?? NO_COSTS,
     };
     let busy = false;
     const draw = (): void => {
@@ -106,6 +111,7 @@ export function runBrowser(
             data.notice,
             data.report,
             data.status,
+            data.costs,
           ),
       );
     };
@@ -146,7 +152,7 @@ export function runBrowser(
         return;
       }
       const canPrune = io.prune !== undefined && hasPruneWork(data.notice);
-      const next = reduceKey(state, key, data.languages, sourceLocale, canPrune);
+      const next = reduceKey(state, key, data.languages, sourceLocale, canPrune, data.costs);
       if (next === null) {
         finish();
         return;

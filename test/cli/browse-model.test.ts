@@ -2,6 +2,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { NO_COSTS, summarizeCosts } from "../../src/cli/browse-costs.js";
 import {
   type BrowseState,
   comparisonRows,
@@ -152,7 +153,7 @@ describe("reduceKey", () => {
   it("quits on q and Ctrl+C only", () => {
     expect(press(list(0), "q")).toBeNull();
     expect(press(list(0), "c", { ctrl: true })).toBeNull();
-    expect(press(list(0), "c")).toEqual(list(0));
+    expect(press(list(0), "c")).toEqual({ view: "costs", selected: 0, row: 0 });
     expect(press(list(0), "x", { ctrl: true })).toEqual(list(0));
   });
 
@@ -487,5 +488,128 @@ describe("details pane", () => {
   it("offers the preview toggle in the key hints", () => {
     const wide = { width: 120, height: 24 };
     expect(screen(pageInspector, wide).split("\n").at(-1)).toContain("p toggle preview");
+  });
+});
+
+describe("costs view", () => {
+  const size = { width: 80, height: 24 };
+  const costs = summarizeCosts([
+    {
+      id: "1",
+      at: "2026-11-03T10:00:00.000Z",
+      sourceLocale: "en",
+      locale: "de",
+      provider: "openai",
+      model: "gpt-4o",
+      ids: ["a"],
+      inputTokens: 1000,
+      outputTokens: 200,
+      cost: 0.25,
+    },
+    {
+      id: "2",
+      at: "2026-12-01T10:00:00.000Z",
+      sourceLocale: "en",
+      locale: "fr",
+      provider: "openai",
+      model: "gpt-4o",
+      ids: ["b"],
+      inputTokens: 500,
+      outputTokens: 100,
+      cost: undefined,
+    },
+  ]);
+  const costsState = (row = 0): BrowseState => ({ view: "costs", selected: 2, row });
+  const pressCosts = (state: BrowseState, name: string) => reduceKey(state, { name }, languages, "en", false, costs);
+
+  it("opens on c from the language list and returns to the same language on escape", () => {
+    expect(press(list(2), "c")).toEqual({ view: "costs", selected: 2, row: 0 });
+    expect(pressCosts(costsState(4), "escape")).toEqual(list(2));
+    expect(pressCosts(costsState(4), "backspace")).toEqual(list(2));
+  });
+
+  it("scrolls the report and keeps the row inside its lines", () => {
+    expect(pressCosts(costsState(0), "up")).toEqual(costsState(0));
+    expect(pressCosts(costsState(0), "down")).toEqual(costsState(1));
+    expect(pressCosts(costsState(1), "k")).toEqual(costsState(0));
+    expect(pressCosts(costsState(0), "pagedown")).toEqual(costsState(10));
+    expect(pressCosts(costsState(10), "pageup")).toEqual(costsState(0));
+    expect(pressCosts(costsState(0), "end")).toEqual(costsState(14));
+    expect(pressCosts(costsState(14), "down")).toEqual(costsState(14));
+    expect(pressCosts(costsState(14), "home")).toEqual(costsState(0));
+    expect(pressCosts(costsState(0), "x")).toEqual(costsState(0));
+  });
+
+  it("draws the totals, the models and the months, with the cost of unpriced calls counted", () => {
+    const text = stripAnsi(
+      renderScreen(
+        costsState(),
+        languages,
+        "en",
+        size,
+        plainPaint,
+        NO_INSPECTOR,
+        undefined,
+        undefined,
+        undefined,
+        costs,
+      ),
+    );
+    expect(text).toContain("Costs  estimated USD");
+    expect(text).toContain("calls      2");
+    expect(text).toContain("cost       $0.250000 (+1 unpriced)");
+    expect(text).toContain("Models");
+    expect(text).toContain("Months (UTC)");
+    expect(text).toContain("2026-11");
+    expect(text).toContain("2026-12");
+    expect(text).toContain("Esc languages");
+  });
+
+  it("says so when no call has been recorded", () => {
+    const text = renderScreen(
+      costsState(),
+      languages,
+      "en",
+      size,
+      plainPaint,
+      NO_INSPECTOR,
+      undefined,
+      undefined,
+      undefined,
+      NO_COSTS,
+    );
+    expect(text).toContain("No AI calls recorded yet.");
+    expect(text).not.toContain("Totals");
+  });
+
+  it("shows the cost as unknown when no call has a price", () => {
+    const unpriced = summarizeCosts([
+      {
+        id: "1",
+        at: "2026-11-03T10:00:00.000Z",
+        sourceLocale: "en",
+        locale: "de",
+        provider: "openai",
+        model: "x",
+        ids: ["a"],
+      },
+    ]);
+    const text = renderScreen(
+      costsState(),
+      languages,
+      "en",
+      size,
+      plainPaint,
+      NO_INSPECTOR,
+      undefined,
+      undefined,
+      undefined,
+      unpriced,
+    );
+    expect(text).toContain("cost       unknown");
+  });
+
+  it("advertises the costs view in the language list footer", () => {
+    expect(renderScreen(list(0), languages, "en", size)).toContain("c costs");
   });
 });

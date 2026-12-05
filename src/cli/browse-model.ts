@@ -4,6 +4,7 @@ import type { LocaleStats, StatsReport } from "../core/stats.js";
 import { parseLocation } from "../identity/registry.js";
 import type { LocaleFile } from "../io/store.js";
 import type { Catalog, RegistryEntry } from "../types.js";
+import { type CostRow, type CostSummary, type CostTotals, NO_COSTS } from "./browse-costs.js";
 import { type Paint, plainPaint, type Role } from "./browse-style.js";
 
 /**
@@ -36,15 +37,17 @@ export interface ComparisonRow {
 }
 
 /**
- * The screen being shown: the language list, the same list asking to confirm a prune, or two languages side by side
- * with the cursor on one row.
+ * The screen being shown: the language list, the same list asking to confirm a prune, two languages side by side with
+ * the cursor on one row, or the costs report scrolled to a line. `selected` is the language to return to.
  */
 export type BrowseState =
   | { view: "languages"; selected: number }
   | { view: "prune"; selected: number }
-  | { view: "compare"; left: number; right: number; row: number; preview: boolean };
+  | { view: "compare"; left: number; right: number; row: number; preview: boolean }
+  | { view: "costs"; selected: number; row: number };
 
 type CompareState = Extract<BrowseState, { view: "compare" }>;
+type CostsState = Extract<BrowseState, { view: "costs" }>;
 
 /** What `prune` would remove, counted by {@link PrunePlan}-style totals. */
 export interface PruneSummary {
@@ -89,6 +92,8 @@ const PAGE_SIZE = 10;
 const LANGUAGE_CHROME = 8;
 /** Lines drawn around the comparison rows: column headings, two rules, the source line and the key hints. */
 const COMPARE_CHROME = 5;
+/** Lines drawn around the costs report: the heading, two rules and the key hints. */
+const COSTS_CHROME = 4;
 /** Width of the cursor marker that starts each row. */
 const GUTTER = 2;
 const SEPARATOR = " │ ";
@@ -296,9 +301,10 @@ export function formatLanguageList(
 /**
  * Applies one keypress and returns the next screen, or `null` when the user quits. In the language list, Enter opens
  * the comparison with the source language on the right, or the next language when the selected one is the source, x
- * asks to prune when `canPrune` is set, and t translates every locale. The prune question is answered by the browser
- * itself: y runs the prune, and any other key cancels. In the comparison, ←/→ change the left language, Tab and
- * Shift+Tab change the right one, p shows or hides the details pane, and Escape or Backspace go back to the list.
+ * asks to prune when `canPrune` is set, t translates every locale, and c opens the costs report. The prune question is
+ * answered by the browser itself: y runs the prune, and any other key cancels. In the comparison, ←/→ change the left
+ * language, Tab and Shift+Tab change the right one, p shows or hides the details pane, and Escape or Backspace go back
+ * to the list. In the costs report, the arrow and page keys scroll, and Escape or Backspace go back to the list.
  */
 export function reduceKey(
   state: BrowseState,
@@ -306,9 +312,11 @@ export function reduceKey(
   languages: Language[],
   sourceLocale: string,
   canPrune = false,
+  costs: CostSummary = NO_COSTS,
 ): BrowseState | null {
   if (key.name === "q" || (key.ctrl === true && key.name === "c")) return null;
   if (state.view === "compare") return reduceComparison(state, key, languages);
+  if (state.view === "costs") return reduceCosts(state, key, costs);
   if (state.view === "prune") return { view: "languages", selected: state.selected };
   return reduceLanguages(state.selected, key, languages, sourceLocale, canPrune);
 }
@@ -333,6 +341,8 @@ function reduceLanguages(
       return last < 0 ? { view: "languages", selected } : openComparison(selected, languages, sourceLocale);
     case "x":
       return canPrune ? { view: "prune", selected } : { view: "languages", selected };
+    case "c":
+      return { view: "costs", selected, row: 0 };
     default:
       return { view: "languages", selected };
   }
@@ -389,10 +399,37 @@ function reduceComparison(state: CompareState, key: BrowseKey, languages: Langua
   }
 }
 
+/** Scrolls the costs report. Its lines are fixed, so the last line bounds the scroll. */
+function reduceCosts(state: CostsState, key: BrowseKey, costs: CostSummary): BrowseState {
+  const last = Math.max(0, costLines(costs).length - 1);
+  const moveTo = (row: number): CostsState => ({ ...state, row: clamp(row, 0, last) });
+  switch (key.name) {
+    case "up":
+    case "k":
+      return moveTo(state.row - 1);
+    case "down":
+    case "j":
+      return moveTo(state.row + 1);
+    case "pageup":
+      return moveTo(state.row - PAGE_SIZE);
+    case "pagedown":
+      return moveTo(state.row + PAGE_SIZE);
+    case "home":
+      return moveTo(0);
+    case "end":
+      return moveTo(last);
+    case "escape":
+    case "backspace":
+      return { view: "languages", selected: state.selected };
+    default:
+      return state;
+  }
+}
+
 /**
  * Draws the current screen as text that fits `size`, coloured with `paint`. Lines are separated by newlines and the
  * last line has none. The comparison's details pane is read through `inspector`, and the language list shows `notice`
- * and the registry `report` above its rows.
+ * and the registry `report` above its rows. The costs report is drawn from `costs`.
  */
 export function renderScreen(
   state: BrowseState,
@@ -404,8 +441,10 @@ export function renderScreen(
   notice?: PruneNotice,
   report?: StatsReport,
   status?: string,
+  costs: CostSummary = NO_COSTS,
 ): string {
   if (state.view === "compare") return renderComparison(state, languages, size, paint, inspector);
+  if (state.view === "costs") return renderCosts(state, costs, size, paint);
   return renderLanguages(state, languages, sourceLocale, size, paint, notice, report, status);
 }
 
@@ -451,6 +490,7 @@ function renderLanguages(
           ["Enter", " compare"],
           ["x", " prune"],
           ["t", " translate"],
+          ["c", " costs"],
           ["q", " quit"],
         ]);
   return [
@@ -471,6 +511,91 @@ function renderLanguages(
     ...body,
     "",
     screenLine(footer, size.width, paint),
+  ].join("\n");
+}
+
+/** Column widths of the cost tables: the calls count, then input and output tokens, right-aligned. */
+const COST_CALLS_WIDTH = 8;
+const COST_TOKENS_WIDTH = 12;
+
+/** The cost as USD, or `unknown` when no call has a price, with the unpriced calls counted when some do. */
+function formatCost(totals: CostTotals): string {
+  if (totals.calls === totals.unpriced) return "unknown";
+  const cost = `$${totals.cost.toFixed(6)}`;
+  return totals.unpriced === 0 ? cost : `${cost} (+${totals.unpriced} unpriced)`;
+}
+
+/** The totals as labelled lines: calls, tokens in and out, and the cost. */
+function totalsLines(totals: CostTotals): Segment[][] {
+  return [
+    title("Totals"),
+    labelled("calls", plain(String(totals.calls))),
+    labelled("tokens in", plain(String(totals.inputTokens))),
+    labelled("tokens out", plain(String(totals.outputTokens))),
+    labelled("cost", plain(formatCost(totals))),
+    [],
+  ];
+}
+
+/** A table with one row per model or month, its heading and a blank line after it. */
+function costTable(heading: string, labelHeading: string, rows: CostRow[]): Segment[][] {
+  const width = Math.max(labelHeading.length, ...rows.map(({ label }) => label.length));
+  const header: Segment[] = [
+    { role: "hint", text: labelHeading.padEnd(width) },
+    { role: "hint", text: "calls".padStart(COST_CALLS_WIDTH) },
+    { role: "hint", text: "tokens in".padStart(COST_TOKENS_WIDTH) },
+    { role: "hint", text: "tokens out".padStart(COST_TOKENS_WIDTH) },
+    { role: "hint", text: " cost" },
+  ];
+  const line = ({ label, totals }: CostRow): Segment[] => [
+    { text: label.padEnd(width) },
+    { text: String(totals.calls).padStart(COST_CALLS_WIDTH) },
+    { text: String(totals.inputTokens).padStart(COST_TOKENS_WIDTH) },
+    { text: String(totals.outputTokens).padStart(COST_TOKENS_WIDTH) },
+    { text: ` ${formatCost(totals)}` },
+  ];
+  return [title(heading), header, ...rows.map(line), []];
+}
+
+/** Every line of the costs report, or a single hint when no call has been recorded. */
+function costLines(summary: CostSummary): Segment[][] {
+  if (summary.totals.calls === 0) {
+    return [[{ role: "hint", text: "No AI calls recorded yet. Enable the costs option to record them." }]];
+  }
+  return [
+    ...totalsLines(summary.totals),
+    ...costTable("Models", "model", summary.models),
+    ...costTable("Months (UTC)", "month", summary.months),
+  ];
+}
+
+function renderCosts(state: CostsState, summary: CostSummary, size: ScreenSize, paint: Paint): string {
+  const lines = costLines(summary);
+  const visible = Math.max(1, size.height - COSTS_CHROME);
+  const { start, end } = windowAround(state.row, lines.length, visible);
+  const rule = paint("rule", "─".repeat(size.width));
+  return [
+    screenLine(
+      [
+        { role: "title", text: "Costs" },
+        { role: "hint", text: "  estimated USD" },
+      ],
+      size.width,
+      paint,
+    ),
+    rule,
+    ...lines.slice(start, end).map((segments) => screenLine(segments, size.width, paint)),
+    rule,
+    screenLine(
+      hints([
+        ["↑/↓", " scroll"],
+        ["PgUp/PgDn", " page"],
+        ["Esc", " languages"],
+        ["q", " quit"],
+      ]),
+      size.width,
+      paint,
+    ),
   ].join("\n");
 }
 
