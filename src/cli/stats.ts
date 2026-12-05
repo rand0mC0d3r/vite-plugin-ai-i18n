@@ -31,12 +31,10 @@ async function readLocales(
   return Object.fromEntries(targets.map(({ locale }, index) => [locale, files[index]]));
 }
 
-const percent = (coverage: number): string => `${(coverage * 100).toFixed(1)}%`;
-
 /**
  * Reads the registry and the translated locale files under `directory` and computes their statistics: registry counts,
  * per-locale translation coverage, outdated translations, orphaned keys and orphaned registry entries. Does nothing if
- * no registry exists yet.
+ * no registry exists yet. The browser shows these figures in its language list.
  */
 export async function stats(options: StatsOptions = {}): Promise<StatsResult> {
   const { registryFile, localesDir } = resolveCatalogLocation(options);
@@ -47,59 +45,4 @@ export async function stats(options: StatsOptions = {}): Promise<StatsResult> {
     readLocales(localesDir, options.sourceLocale ?? "en", onWarning),
   ]);
   return { registryFile, registryFound: true, report: computeStats(registry, locales) };
-}
-
-/** Renders the report as aligned plain text. Missing and outdated IDs are listed only when `verbose` is set. */
-export function formatStatsReport(report: StatsReport, verbose = false): string {
-  const lines: string[] = [];
-  const { registry } = report;
-  lines.push("Registry");
-  lines.push(`  entries: ${registry.total} (${registry.active} active, ${registry.orphaned} orphaned)`);
-  const components = Object.entries(registry.byComponent).sort(([a], [b]) => a.localeCompare(b));
-  if (components.length)
-    lines.push(`  by component: ${components.map(([name, count]) => `${name} ${count}`).join(", ")}`);
-
-  lines.push("", "Coverage");
-  if (report.averageCoverage === null) {
-    lines.push("  no locale files found.");
-  } else {
-    const rows = [
-      ["locale", "translated", "missing", "outdated", "orphaned keys", "coverage"],
-      ...report.locales.map((stats) => [
-        stats.locale,
-        `${stats.translated}/${stats.total}`,
-        String(stats.missing.length),
-        String(stats.outdated.length),
-        String(stats.orphanedKeys.length),
-        percent(stats.coverage),
-      ]),
-    ];
-    const widths = rows[0].map((_, column) => Math.max(...rows.map((row) => row[column].length)));
-    for (const row of rows)
-      lines.push(
-        "  " +
-          row
-            .map((cell, column) => cell.padEnd(widths[column]))
-            .join("  ")
-            .trimEnd(),
-      );
-    lines.push(`  average coverage: ${percent(report.averageCoverage)}`);
-    if (verbose) {
-      for (const stats of report.locales) {
-        if (stats.missing.length) lines.push(`  ${stats.locale} missing: ${stats.missing.join(", ")}`);
-        if (stats.outdated.length) lines.push(`  ${stats.locale} outdated: ${stats.outdated.join(", ")}`);
-        if (stats.orphanedKeys.length) lines.push(`  ${stats.locale} orphaned keys: ${stats.orphanedKeys.join(", ")}`);
-      }
-    }
-  }
-
-  lines.push("", "Orphans");
-  if (registry.orphans.length === 0) {
-    lines.push("  none.");
-  } else {
-    for (const entry of registry.orphans) {
-      lines.push(`  ${entry.id}  ${JSON.stringify(entry.source)}  ${entry.location}  last seen ${entry.lastSeen}`);
-    }
-  }
-  return lines.join("\n");
 }

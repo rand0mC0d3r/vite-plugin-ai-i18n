@@ -150,8 +150,5 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
-.vite-plugin-ai-auto-i18n/registry.json
-.vite-plugin-ai-auto-i18n/locales/de.json
-.vite-plugin-ai-auto-i18n/locales/en.json
-.vite-plugin-ai-auto-i18n/locales/fr.json
+.vite-plugin-ai-auto-i18n/*
 vite-i18n.config.js

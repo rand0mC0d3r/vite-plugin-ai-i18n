@@ -7,7 +7,7 @@ import { colorEnabled, createPaint } from "./browse-style.js";
 import { browse, listLanguages } from "./browse.js";
 import { DEFAULT_CATALOG_DIRECTORY, parseCliArgs } from "./common.js";
 import { prune } from "./prune.js";
-import { formatStatsReport, stats } from "./stats.js";
+import { stats } from "./stats.js";
 
 const HELP_COMMANDS = new Set(["help", "--help", "-h"]);
 
@@ -18,8 +18,7 @@ const USAGE = `Usage: vite-i18n [command] [options]
 
 Commands:
   prune    Remove orphaned registry entries and the locale files and keys they leave behind
-  stats    Print registry counts, translation coverage and orphaned entries
-  browse   Browse the translation files in an interactive terminal (default)
+  browse   Browse the translation files in an interactive terminal, with registry counts and coverage (default)
 
 Options shared by every command:
   --root <dir>        Vite root that holds ${CONFIG_FILE_NAME} (default: the current directory)
@@ -29,14 +28,11 @@ prune:
   --retention-minutes <n>  Remove orphans last seen longer ago than n minutes (default: 30 days)
   --debug                  Log every removal
 
-stats:
-  --source-locale <locale>  The source locale, skipped when reading translations (default: en)
-  --json                    Print the report as JSON
-  --verbose                 List missing, outdated and orphaned keys per locale
-
 browse:
   --source-locale <locale>  The source locale, compared against (default: en)
-  --list                    Print the languages and their progress instead of opening the browser`;
+  --list                    Print the languages, their coverage and the registry counts instead of opening the browser
+  --json                    With --list, print the registry statistics as JSON, including the missing, outdated and
+                            orphaned IDs of each locale`;
 
 /** Parses `prune` options, runs the prune and prints what it removed. */
 async function runPrune(args: string[]): Promise<void> {
@@ -73,45 +69,39 @@ async function runPrune(args: string[]): Promise<void> {
     );
 }
 
-async function runStats(args: string[]): Promise<void> {
+async function runBrowse(args: string[]): Promise<void> {
   const options = parseCliArgs<{
     root: string;
     directory: string;
     sourceLocale: string;
+    list: boolean;
     json: boolean;
-    verbose: boolean;
   }>(args, {
     root: process.cwd(),
     directory: DEFAULT_CATALOG_DIRECTORY,
     sourceLocale: "en",
-    json: false,
-    verbose: false,
-  });
-  const result = await stats(options);
-  if (!result.report) {
-    console.log(pluginMessage(`no registry found at ${result.registryFile}; nothing to report.`));
-    return;
-  }
-  console.log(
-    options.json ? JSON.stringify(result.report, null, 2) : formatStatsReport(result.report, options.verbose),
-  );
-}
-
-async function runBrowse(args: string[]): Promise<void> {
-  const options = parseCliArgs<{ root: string; directory: string; sourceLocale: string; list: boolean }>(args, {
-    root: process.cwd(),
-    directory: DEFAULT_CATALOG_DIRECTORY,
-    sourceLocale: "en",
     list: false,
+    json: false,
   });
   if (options.list) {
-    const { localesDir, languages } = await listLanguages(options);
+    const [{ localesDir, languages }, { report, registryFile }] = await Promise.all([
+      listLanguages(options),
+      stats(options),
+    ]);
+    if (options.json) {
+      console.log(
+        report
+          ? JSON.stringify(report, null, 2)
+          : pluginMessage(`no registry found at ${registryFile}; nothing to report.`),
+      );
+      return;
+    }
     if (languages.length === 0) {
       console.log(pluginMessage(`no locale files found in ${localesDir}; nothing to browse.`));
       return;
     }
     const paint = createPaint(colorEnabled(process.stdout.isTTY, process.env));
-    console.log(formatLanguageList(languages, options.sourceLocale, paint).join("\n"));
+    console.log(formatLanguageList(languages, options.sourceLocale, report, paint).join("\n"));
     return;
   }
   const result = await browse(options);
@@ -135,9 +125,6 @@ export async function runCli(argv: string[]): Promise<number> {
     switch (command) {
       case "prune":
         await runPrune(args);
-        return 0;
-      case "stats":
-        await runStats(args);
         return 0;
       case "browse":
         await runBrowse(args);

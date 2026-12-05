@@ -50,3 +50,15 @@ Added `costs: boolean` (default `false`). When `true`, each AI request that prod
 - A billed request that fails to parse is not logged, because `onUsage` runs only after a successful parse. Retries are not logged separately.
 - Gemini's `candidatesTokenCount` may exclude thinking tokens. This has not been verified.
 - `test/engine.test.ts` "returns ambiguous sources and pruned orphans from the registry reconciliation" failed once in a parallel coverage run and passed on every later run. Its `orphanRetentionMinutes: 0` pruning depends on timing. The root cause is unknown, and the test was not changed. Fake timers would make it deterministic if it fails again.
+
+## 2026-12-06: Stats folded into `browse --list`
+
+The `stats` subcommand is gone. Its figures are now in the language list: when a registry exists, the list shows the registry totals, the components, and each translated language's coverage with its missing, outdated and orphaned counts. `browse --list --json` prints the full `StatsReport`, which replaces `stats --json`. The text formatter `formatStatsReport` and the `--verbose` flag were removed. The programmatic `stats()` export stays. The stats are formatted in [browse-model.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/cli/browse-model.ts), and [run.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/cli/run.ts) prints them for `--list`.
+
+**What to remember**
+
+- `browse` runs `stats()` on start beside the prune check, so `readBrowserData` and `browse()` both load the report. The list then shows the registry rows above the languages, and `LANGUAGE_CHROME` counts those rows.
+- The per-language progress uses the registry denominator (active entries) when a report exists, and the distinct message IDs otherwise. Without this switch a new locale showed `0/0` next to `0.0%`.
+- `formatLanguageList` drops empty header lines, so a registry without components has no double blank line.
+- `--json` is only valid with `--list`. Without `--list` it is ignored, so pass both to get JSON.
+- A registry can be missing while the catalogue exists. Then `stats` reports `registryFound: false`, and `--list --json` prints the "nothing to report" message rather than JSON.

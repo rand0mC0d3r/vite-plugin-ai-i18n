@@ -1,6 +1,7 @@
 import { emitKeypressEvents } from "node:readline";
 import type { Readable, Writable } from "node:stream";
 
+import type { StatsReport } from "../core/stats.js";
 import {
   type BrowseKey,
   type BrowseState,
@@ -44,11 +45,13 @@ function screenSize(output: TerminalOutput): ScreenSize {
   };
 }
 
-/** What the browser shows: the languages, the details inspector, and the prune notice. */
+/** What the browser shows: the languages, the details inspector, the prune notice and the registry statistics. */
 export interface BrowserData {
   languages: Language[];
   inspector: Inspector;
   notice: PruneNotice | undefined;
+  /** `undefined` when there is no registry yet. */
+  report: StatsReport | undefined;
 }
 
 /**
@@ -68,6 +71,7 @@ export function runBrowser(
     env?: Record<string, string | undefined>;
     inspector?: Inspector;
     notice?: PruneNotice;
+    report?: StatsReport | undefined;
     prune?: () => Promise<BrowserData>;
   },
 ): Promise<void> {
@@ -75,12 +79,26 @@ export function runBrowser(
   const paint = createPaint(colorEnabled(output.isTTY, io.env ?? process.env));
   return new Promise((resolve) => {
     let state: BrowseState = { view: "languages", selected: 0 };
-    let data: BrowserData = { languages, inspector: io.inspector ?? NO_INSPECTOR, notice: io.notice };
+    let data: BrowserData = {
+      languages,
+      inspector: io.inspector ?? NO_INSPECTOR,
+      notice: io.notice,
+      report: io.report,
+    };
     let busy = false;
     const draw = (): void => {
       output.write(
         CLEAR +
-          renderScreen(state, data.languages, sourceLocale, screenSize(output), paint, data.inspector, data.notice),
+          renderScreen(
+            state,
+            data.languages,
+            sourceLocale,
+            screenSize(output),
+            paint,
+            data.inspector,
+            data.notice,
+            data.report,
+          ),
       );
     };
     const runPrune = async (selected: number, prune: () => Promise<BrowserData>): Promise<void> => {

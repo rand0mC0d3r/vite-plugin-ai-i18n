@@ -916,7 +916,7 @@ Messages removed from the source are kept as orphans in `registry.json`, so thei
 
 ### Command-line tool and programmatic API
 
-The package ships one bin, `vite-i18n`, with three subcommands: `prune`, `stats` and `browse`. Run them from the project with `npx vite-i18n <command>` and the options listed below. With no command, `npx vite-i18n` runs `browse`, and so does `npx vite-i18n --source-locale de`, which gives options without a command.
+The package ships one bin, `vite-i18n`, with two subcommands: `prune` and `browse`. Run them from the project with `npx vite-i18n <command>` and the options listed below. With no command, `npx vite-i18n` runs `browse`, and so does `npx vite-i18n --source-locale de`, which gives options without a command.
 
 The same functions are exported from `vite-plugin-ai-auto-i18n/cli` for scripts and tooling. They take the options as an object, return data, and never read `process.argv`, set `process.exitCode`, or print on their own:
 
@@ -928,7 +928,7 @@ const { report } = await stats({ root: process.cwd() });
 const { languages } = await listLanguages({ root: process.cwd() });
 ```
 
-`prune` returns the removed entries, the catalogue keys removed per file and the removed locale files. `stats` returns the `StatsReport` (or `undefined` when there is no registry). `formatStatsReport(report, verbose)` renders that report as text. `browse` needs an interactive terminal, so use `listLanguages` for scripts.
+`prune` returns the removed entries, the catalogue keys removed per file and the removed locale files. `stats` returns the `StatsReport` (or `undefined` when there is no registry), the same figures that `browse` shows in its language list. `browse` needs an interactive terminal, so use `listLanguages` or `stats` for scripts.
 
 ### Prune CLI
 
@@ -954,31 +954,6 @@ bun run prune -- --retention-minutes 1440 --debug
 - If no registry exists at that path, the CLI says so and changes nothing.
 - Installed packages run `npx vite-i18n prune` with the same options.
 
-### Stats CLI
-
-Reports translation statistics without running a build.
-
-```sh
-cd example
-bun run stats                                                    # example app
-bun run stats -- --directory .vite-plugin-ai-auto-i18n --source-locale en --verbose
-```
-
-| Option            | Default                     | Description                                              |
-| ----------------- | --------------------------- | -------------------------------------------------------- |
-| `--directory`     | `.vite-plugin-ai-auto-i18n` | Folder to read.                                          |
-| `--source-locale` | `en`                        | Excluded from the figures.                               |
-| `--verbose`       | off                         | Lists the missing, outdated and orphaned IDs per locale. |
-| `--json`          | off                         | Prints the full report as JSON for CI.                   |
-
-The report shows:
-
-- **Registry counts:** active and orphaned entries, by component.
-- **Per locale:** translated count, coverage percentage, **missing** (no translation), **outdated** (translated from a source that has since changed), and **orphaned** keys (what `prune` would remove).
-- **Orphaned registry entries.**
-
-Installed packages run `npx vite-i18n stats` with the same options.
-
 ### Browse CLI
 
 Moves between the translation files in an interactive terminal and shows two languages side by side. A third column, the details pane, describes the selected message: its component, status and first and last seen dates from `registry.json`, the file and line it sits at, and a numbered preview of that line in the source. The pane is hidden when the terminal is narrower than 56 columns, and `p` hides or shows it in the comparison.
@@ -988,13 +963,17 @@ cd example
 bun run browse                                                   # example app
 bun run browse -- --directory .vite-plugin-ai-auto-i18n --source-locale en
 bun run browse -- --directory .vite-plugin-ai-auto-i18n --list   # print languages, no terminal needed
+bun run browse -- --directory .vite-plugin-ai-auto-i18n --list --json   # stats report for CI
 ```
 
-| Option            | Default                     | Description                                                             |
-| ----------------- | --------------------------- | ----------------------------------------------------------------------- |
-| `--directory`     | `.vite-plugin-ai-auto-i18n` | Folder to read.                                                         |
-| `--source-locale` | `en`                        | Language shown on the right when a comparison opens, and marked source. |
-| `--list`          | off                         | Prints each language with its translated count and exits.               |
+| Option            | Default                     | Description                                                                                                       |
+| ----------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `--directory`     | `.vite-plugin-ai-auto-i18n` | Folder to read.                                                                                                   |
+| `--source-locale` | `en`                        | Language shown on the right when a comparison opens, and marked source. Excluded from the stats.                  |
+| `--list`          | off                         | Prints the registry totals, each language with its progress and coverage, and exits.                              |
+| `--json`          | off                         | With `--list`, prints the full stats report as JSON, including the missing, outdated and orphaned IDs per locale. |
+
+The language list shows, when a `registry.json` exists, the registry totals (entries, active and orphaned, and average coverage across locales) and the active entries per component. Each translated language then shows its coverage of the active entries, with its missing, outdated and orphaned counts. Without a registry the list shows only the translated counts. `--json` without `--list` is ignored.
 
 Keys in the language list: ↑/↓ move, Enter compares the selected language with the source, `x` prunes, `q` quits.
 

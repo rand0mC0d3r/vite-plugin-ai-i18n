@@ -12,14 +12,14 @@ describe("vite-i18n bin", () => {
 
   it("runs the command with the arguments after the program name and sets the exit code", async () => {
     const argv = process.argv;
-    process.argv = ["node", "vite-i18n", "stats", "--json"];
+    process.argv = ["node", "vite-i18n", "browse", "--list", "--json"];
     cli.runCli.mockResolvedValueOnce(3);
     try {
       await import("../../src/cli/bin.js");
     } finally {
       process.argv = argv;
     }
-    expect(cli.runCli).toHaveBeenCalledWith(["stats", "--json"]);
+    expect(cli.runCli).toHaveBeenCalledWith(["browse", "--list", "--json"]);
     expect(process.exitCode).toBe(3);
   });
 });

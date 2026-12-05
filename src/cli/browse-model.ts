@@ -1,5 +1,6 @@
 import path from "node:path";
 
+import type { LocaleStats, StatsReport } from "../core/stats.js";
 import { parseLocation } from "../identity/registry.js";
 import type { LocaleFile } from "../io/store.js";
 import type { Catalog, RegistryEntry } from "../types.js";
@@ -81,8 +82,11 @@ export interface ScreenSize {
 
 /** Rows moved by PageUp and PageDown. */
 const PAGE_SIZE = 10;
-/** Lines drawn around the language list: a header, the prune notice, two blank lines and the key hints. */
-const LANGUAGE_CHROME = 5;
+/**
+ * Lines drawn around the language list: a header, the prune notice, the registry totals, the components, two blank
+ * lines and the key hints.
+ */
+const LANGUAGE_CHROME = 7;
 /** Lines drawn around the comparison rows: column headings, two rules, the source line and the key hints. */
 const COMPARE_CHROME = 5;
 /** Width of the cursor marker that starts each row. */
@@ -210,26 +214,83 @@ function progressRole(translated: number, total: number): Role {
   return translated === total ? "complete" : "partial";
 }
 
-/** Each language's line in the list: tag, progress (coloured by how complete it is) and a marker on the source. */
-function languageSegments(languages: Language[], sourceLocale: string): Segment[][] {
+const percent = (coverage: number): string => `${(coverage * 100).toFixed(1)}%`;
+
+/** A locale's coverage of the active registry entries, and how many of them are missing, outdated or orphaned. */
+function coverageSegments(stats: LocaleStats): Segment[] {
+  return [
+    { text: ` (${percent(stats.coverage)})` },
+    {
+      text: ` · ${stats.missing.length} missing · ${stats.outdated.length} outdated · ${stats.orphanedKeys.length} orphaned`,
+    },
+  ];
+}
+
+/**
+ * Each language's line in the list: tag, progress (coloured by how complete it is) and a marker on the source. With a
+ * registry report, a translated language's progress is counted against the active registry entries, and its coverage,
+ * missing, outdated and orphaned counts follow it. The source language has no such counts.
+ */
+function languageSegments(languages: Language[], sourceLocale: string, report?: StatsReport): Segment[][] {
   const total = messageTotal(languages);
   const width = Math.max(...languages.map(({ locale }) => locale.length));
   return languages.map((language) => {
-    const translated = translatedCount(language);
     const marker: Segment[] = language.locale === sourceLocale ? [{ role: "source", text: " (source)" }] : [];
-    return [
-      { role: "language", text: language.locale.padEnd(width) },
-      { text: "  " },
-      { role: progressRole(translated, total), text: `${translated}/${total}` },
-      { text: " translated" },
-      ...marker,
-    ];
+    const stats = report?.locales.find(({ locale }) => locale === language.locale);
+    const progress: Segment[] =
+      stats === undefined
+        ? [
+            { role: progressRole(translatedCount(language), total), text: `${translatedCount(language)}/${total}` },
+            { text: " translated" },
+          ]
+        : [
+            { role: progressRole(stats.translated, stats.total), text: `${stats.translated}/${stats.total}` },
+            { text: " translated" },
+            ...coverageSegments(stats),
+          ];
+    return [{ role: "language", text: language.locale.padEnd(width) }, { text: "  " }, ...progress, ...marker];
   });
 }
 
-/** One aligned line per language: tag, progress and a marker on the source language. */
-export function formatLanguageList(languages: Language[], sourceLocale: string, paint: Paint = plainPaint): string[] {
-  return languageSegments(languages, sourceLocale).map((segments) => paintSegments(segments, paint));
+/** The registry's totals and the average coverage across locales. Empty without a registry report. */
+function registrySegments(report: StatsReport | undefined): Segment[] {
+  if (report === undefined) return [];
+  const { total, active, orphaned } = report.registry;
+  const average =
+    report.averageCoverage === null ? [] : [{ text: ` · average coverage ${percent(report.averageCoverage)}` }];
+  return [
+    { role: "title", text: "Registry:" },
+    { text: ` ${total} entries (${active} active, ${orphaned} orphaned)` },
+    ...average,
+  ];
+}
+
+/** How many active registry entries each component has. Empty when there are none. */
+function componentSegments(report: StatsReport | undefined): Segment[] {
+  const components = Object.entries(report?.registry.byComponent ?? {}).sort(([a], [b]) => a.localeCompare(b));
+  if (components.length === 0) return [];
+  return [
+    { role: "hint", text: "By component:" },
+    { text: ` ${components.map(([name, count]) => `${name} ${count}`).join(", ")}` },
+  ];
+}
+
+/**
+ * One aligned line per language: tag, progress, coverage and a marker on the source language. With a registry report,
+ * the registry totals and components come first, followed by a blank line.
+ */
+export function formatLanguageList(
+  languages: Language[],
+  sourceLocale: string,
+  report?: StatsReport,
+  paint: Paint = plainPaint,
+): string[] {
+  const rows = languageSegments(languages, sourceLocale, report).map((segments) => paintSegments(segments, paint));
+  if (report === undefined) return rows;
+  const header = [registrySegments(report), componentSegments(report)]
+    .filter((segments) => segments.length > 0)
+    .map((segments) => paintSegments(segments, paint));
+  return [...header, "", ...rows];
 }
 
 /**
@@ -331,7 +392,7 @@ function reduceComparison(state: CompareState, key: BrowseKey, languages: Langua
 /**
  * Draws the current screen as text that fits `size`, coloured with `paint`. Lines are separated by newlines and the
  * last line has none. The comparison's details pane is read through `inspector`, and the language list shows `notice`
- * above its rows.
+ * and the registry `report` above its rows.
  */
 export function renderScreen(
   state: BrowseState,
@@ -341,9 +402,10 @@ export function renderScreen(
   paint: Paint = plainPaint,
   inspector: Inspector = NO_INSPECTOR,
   notice?: PruneNotice,
+  report?: StatsReport,
 ): string {
   if (state.view === "compare") return renderComparison(state, languages, size, paint, inspector);
-  return renderLanguages(state, languages, sourceLocale, size, paint, notice);
+  return renderLanguages(state, languages, sourceLocale, size, paint, notice, report);
 }
 
 /** The prune notice's line: what `prune` would remove, or why it could not be worked out. */
@@ -368,9 +430,10 @@ function renderLanguages(
   size: ScreenSize,
   paint: Paint,
   notice: PruneNotice | undefined,
+  report: StatsReport | undefined,
 ): string {
   const { selected } = state;
-  const lines = languageSegments(languages, sourceLocale);
+  const lines = languageSegments(languages, sourceLocale, report);
   const { start, end } = windowAround(selected, lines.length, size.height - LANGUAGE_CHROME);
   const body = lines
     .slice(start, end)
@@ -398,6 +461,8 @@ function renderLanguages(
       paint,
     ),
     screenLine(pruneLine(notice), size.width, paint),
+    screenLine(registrySegments(report), size.width, paint),
+    screenLine(componentSegments(report), size.width, paint),
     "",
     ...body,
     "",

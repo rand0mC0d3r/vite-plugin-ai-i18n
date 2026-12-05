@@ -15,7 +15,7 @@ When asked to add translations to a project that uses this plugin, follow these 
 3. Create `vite-i18n.config.js` in the project root with the plugin options as its default export (see Minimal configuration). Add `autoI18n()` with no arguments to the `plugins` array in `vite.config.ts`. Do not pass options to `autoI18n()`: it throws if it receives any.
 4. Wrap each user-facing string literal in `t("...")`, imported from `virtual:vite-plugin-ai-auto-i18n`: `t("Save")`. Only these calls are extracted. JSX text and attributes are not translated unless they are wrapped in `t()`.
 5. Run `npx vite build` (or `bun run build`). This creates `.vite-plugin-ai-auto-i18n/` with `registry.json` and `locales/<locale>.json`. . Commit `.vite-plugin-ai-auto-i18n/` so later builds reuse existing translations and do not re-request them.
-6. Check progress with `npx vite-i18n stats`.
+6. Check progress with `npx vite-i18n browse --list` (add `--json` for a stats report in CI).
 
 Do not hand-edit `.vite-plugin-ai-auto-i18n/registry.json`. Do not write runtime `t()` calls yourself; the compiler generates them.
 
@@ -171,16 +171,15 @@ const myProvider: TranslationProvider = {
 
 ## Maintenance CLIs
 
-Run after installing, from the project root. The `vite-i18n` bin has three subcommands, and `browse` runs when no command is given (`npx vite-i18n` opens the interactive browser). The same functions are available from code via `import { prune, stats, listLanguages } from "vite-plugin-ai-auto-i18n/cli"`, which return data and do not touch `process.argv`:
+Run after installing, from the project root. The `vite-i18n` bin has two subcommands, and `browse` runs when no command is given (`npx vite-i18n` opens the interactive browser). The same functions are available from code via `import { prune, stats, listLanguages } from "vite-plugin-ai-auto-i18n/cli"`, which return data and do not touch `process.argv`:
 
 ```sh
-npx vite-i18n stats --directory .vite-plugin-ai-auto-i18n --source-locale en --verbose
-npx vite-i18n stats --directory .vite-plugin-ai-auto-i18n --json   # for CI
 npx vite-i18n prune --directory .vite-plugin-ai-auto-i18n --retention-minutes 0
-npx vite-i18n browse --directory .vite-plugin-ai-auto-i18n --list   # languages and progress
+npx vite-i18n browse --directory .vite-plugin-ai-auto-i18n --list          # languages, progress and registry totals
+npx vite-i18n browse --directory .vite-plugin-ai-auto-i18n --list --json   # stats report for CI
 ```
 
-- `stats` reports per locale: translated, coverage, missing, outdated (source changed since translation), and orphaned keys.
+- `browse --list` shows the registry totals and, per locale, translated, coverage, missing, outdated (source changed since translation), and orphaned keys. `--json` prints the same report, including the missing, outdated and orphaned IDs per locale.
 - `prune` removes orphaned registry entries and matching catalogue keys without a build.
 - `browse` opens an interactive terminal view that moves between locale files and compares two side by side. On start it shows what `prune` would remove, and `x` in the language list prunes after a `y` confirmation. Use `--list` in scripts.
 

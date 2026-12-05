@@ -4,8 +4,7 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { formatStatsReport, stats } from "../../src/cli/stats.js";
-import type { StatsReport } from "../../src/core/stats.js";
+import { stats } from "../../src/cli/stats.js";
 import type { Registry, RegistryEntry } from "../../src/types.js";
 
 const OLD = "2020-01-01T00:00:00.000Z";
@@ -120,60 +119,5 @@ describe("stats", () => {
 
     expect(onWarning).toHaveBeenCalled();
     expect(report?.locales).toHaveLength(1);
-  });
-});
-
-describe("formatStatsReport", () => {
-  const report: StatsReport = {
-    registry: {
-      total: 4,
-      active: 3,
-      orphaned: 1,
-      byComponent: { Header: 2, Footer: 1 },
-      orphans: [entry("gone", { status: "orphaned", lastSeen: OLDER })],
-    },
-    locales: [
-      {
-        locale: "de",
-        translated: 2,
-        total: 3,
-        coverage: 2 / 3,
-        missing: ["c"],
-        outdated: ["b"],
-        orphanedKeys: ["stale"],
-      },
-    ],
-    averageCoverage: 2 / 3,
-  };
-
-  it("prints registry counts, a coverage table and orphans", () => {
-    const text = formatStatsReport(report);
-    expect(text).toContain("entries: 4 (3 active, 1 orphaned)");
-    expect(text).toContain("by component: Footer 1, Header 2");
-    expect(text).toMatch(/locale\s+translated\s+missing\s+outdated\s+orphaned keys\s+coverage/);
-    expect(text).toMatch(/de\s+2\/3\s+1\s+1\s+1\s+66\.7%/);
-    expect(text).toContain("average coverage: 66.7%");
-    expect(text).toContain(`gone  "text gone"  src/a.tsx:1  last seen ${OLDER}`);
-    expect(text).not.toContain("de missing:");
-  });
-
-  it("lists missing, outdated and orphaned keys per locale when verbose", () => {
-    const text = formatStatsReport(report, true);
-    expect(text).toContain("de missing: c");
-    expect(text).toContain("de outdated: b");
-    expect(text).toContain("de orphaned keys: stale");
-  });
-
-  it("reports no locale files and no orphans when there is nothing to show", () => {
-    const text = formatStatsReport({
-      registry: { total: 0, active: 0, orphaned: 0, byComponent: {}, orphans: [] },
-      locales: [],
-      averageCoverage: null,
-    });
-    expect(text).toContain("entries: 0 (0 active, 0 orphaned)");
-    expect(text).not.toContain("by component:");
-    expect(text).toContain("no locale files found.");
-    expect(text).not.toContain("average coverage");
-    expect(text).toContain("Orphans\n  none.");
   });
 });

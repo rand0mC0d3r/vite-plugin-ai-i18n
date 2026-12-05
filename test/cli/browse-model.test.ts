@@ -18,6 +18,7 @@ import {
   withSourceText,
 } from "../../src/cli/browse-model.js";
 import { createPaint, plainPaint } from "../../src/cli/browse-style.js";
+import type { StatsReport } from "../../src/core/stats.js";
 import type { RegistryEntry } from "../../src/types.js";
 
 const stripAnsi = (text: string): string =>
@@ -90,6 +91,15 @@ describe("withSourceText", () => {
 });
 
 describe("messageTotal and formatLanguageList", () => {
+  const report: StatsReport = {
+    registry: { total: 3, active: 2, orphaned: 1, byComponent: { Button: 2 }, orphans: [] },
+    locales: [
+      { locale: "de", translated: 1, total: 2, coverage: 0.5, missing: ["b"], outdated: [], orphanedKeys: [] },
+      { locale: "fr", translated: 2, total: 2, coverage: 1, missing: [], outdated: ["a"], orphanedKeys: ["c"] },
+    ],
+    averageCoverage: 0.75,
+  };
+
   it("counts distinct IDs across every language", () => {
     expect(messageTotal(languages)).toBe(3);
     expect(messageTotal([])).toBe(0);
@@ -108,9 +118,33 @@ describe("messageTotal and formatLanguageList", () => {
   });
 
   it("colours the list only when given a colouring paint", () => {
-    const coloured = formatLanguageList(languages, "en", createPaint(true));
+    const coloured = formatLanguageList(languages, "en", undefined, createPaint(true));
     expect(coloured[0]).toContain("\x1b[");
     expect(coloured.map(stripAnsi)).toEqual(formatLanguageList(languages, "en"));
+  });
+
+  it("adds the registry totals, components and per-locale coverage when given a report", () => {
+    expect(formatLanguageList(languages, "en", report)).toEqual([
+      "Registry: 3 entries (2 active, 1 orphaned) · average coverage 75.0%",
+      "By component: Button 2",
+      "",
+      "en  2/3 translated (source)",
+      "de  1/2 translated (50.0%) · 1 missing · 0 outdated · 0 orphaned",
+      "fr  2/2 translated (100.0%) · 0 missing · 1 outdated · 1 orphaned",
+    ]);
+  });
+
+  it("leaves out the components and the average when there are none", () => {
+    const bare: StatsReport = {
+      registry: { total: 0, active: 0, orphaned: 0, byComponent: {}, orphans: [] },
+      locales: [],
+      averageCoverage: null,
+    };
+    expect(formatLanguageList([en], "en", bare)).toEqual([
+      "Registry: 0 entries (0 active, 0 orphaned)",
+      "",
+      "en  2/2 translated (source)",
+    ]);
   });
 });
 

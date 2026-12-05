@@ -132,6 +132,7 @@ describe("runBrowser", () => {
       languages,
       inspector: NO_INSPECTOR,
       notice: { status: "ready", summary: { orphanedEntries: 0, staleKeys: 0, unconfiguredFiles: 0 } },
+      report: undefined,
     };
 
     it("asks before pruning: x opens the question, y prunes and redraws with the new notice", async () => {

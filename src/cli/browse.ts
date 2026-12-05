@@ -6,6 +6,7 @@ import { type Inspector, type Language, type PruneNotice, unavailableNotice, wit
 import { type BrowserData, runBrowser, type TerminalInput, type TerminalOutput } from "./browse-terminal.js";
 import { type CatalogOptions, consoleWarning, listLocaleFiles, resolveCatalogLocation } from "./common.js";
 import { planPrune, prune } from "./prune.js";
+import { stats } from "./stats.js";
 
 export interface LanguageListing {
   localesDir: string;
@@ -61,12 +62,17 @@ export async function browse(options: BrowseOptions = {}): Promise<BrowseResult>
       "browse needs an interactive terminal; use listLanguages(), or `vite-i18n browse --list`, to print the languages instead.",
     );
   }
-  const [inspector, notice] = await Promise.all([readInspector(options), evaluatePrune(options)]);
+  const [inspector, notice, { report }] = await Promise.all([
+    readInspector(options),
+    evaluatePrune(options),
+    stats(options),
+  ]);
   await runBrowser(languages, options.sourceLocale ?? "en", {
     input,
     output,
     inspector,
     notice,
+    report,
     prune: async () => {
       await prune(options);
       return readBrowserData(options);
@@ -101,10 +107,11 @@ async function evaluatePrune(options: CatalogOptions): Promise<PruneNotice> {
 
 /** Reads everything the browser shows, after the catalogue has changed. */
 async function readBrowserData(options: BrowseOptions): Promise<BrowserData> {
-  const [{ languages }, inspector, notice] = await Promise.all([
+  const [{ languages }, inspector, notice, { report }] = await Promise.all([
     listLanguages(options),
     readInspector(options),
     evaluatePrune(options),
+    stats(options),
   ]);
-  return { languages, inspector, notice };
+  return { languages, inspector, notice, report };
 }

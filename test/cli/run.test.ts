@@ -157,71 +157,6 @@ describe("runCli", () => {
     });
   });
 
-  describe("stats", () => {
-    it("prints the text report", async () => {
-      await writeFile(
-        path.join(outDir, "registry.json"),
-        JSON.stringify({ version: 1, entries: { a: entry("a", "active", OLD) } }),
-      );
-
-      expect(await runCli(["stats", "--root", root])).toBe(0);
-      expect(printed(vi.mocked(console.log))).toContain("entries: 1 (1 active, 0 orphaned)");
-    });
-
-    it("prints the report as JSON with --json", async () => {
-      await writeFile(
-        path.join(outDir, "registry.json"),
-        JSON.stringify({ version: 1, entries: { a: entry("a", "active", OLD) } }),
-      );
-      await writeFile(path.join(outDir, "locales", "de.json"), JSON.stringify({ messages: {}, sources: {} }));
-
-      expect(await runCli(["stats", "--root", root, "--json"])).toBe(0);
-      const report = JSON.parse(printed(vi.mocked(console.log))) as { registry: { total: number } };
-      expect(report.registry.total).toBe(1);
-    });
-
-    it("reports that there is nothing to report when no registry exists", async () => {
-      expect(await runCli(["stats", "--root", root])).toBe(0);
-      expect(printed(vi.mocked(console.log))).toMatch(/no registry found .*nothing to report/);
-    });
-
-    it("prints missing, outdated and orphaned keys with --verbose", async () => {
-      await writeFile(
-        path.join(outDir, "registry.json"),
-        JSON.stringify({ version: 1, entries: { a: entry("a", "active", OLD), b: entry("b", "active", OLD) } }),
-      );
-      await writeFile(
-        path.join(outDir, "locales", "fr.json"),
-        JSON.stringify({ messages: { a: "Bonjour", gone: "x" }, sources: { a: "changed", gone: "x" } }),
-      );
-
-      expect(await runCli(["stats", "--root", root, "--verbose"])).toBe(0);
-      const output = printed(vi.mocked(console.log));
-      expect(output).toContain("fr missing: b");
-      expect(output).toContain("fr outdated: a");
-      expect(output).toContain("fr orphaned keys: gone");
-    });
-
-    it("rejects an unknown option", async () => {
-      expect(await runCli(["stats", "--bogus"])).toBe(1);
-      expect(vi.mocked(console.error)).toHaveBeenCalledWith(expect.stringContaining("Unknown option '--bogus'"));
-    });
-
-    it("rejects an option that is missing its value", async () => {
-      expect(await runCli(["stats", "--directory"])).toBe(1);
-      expect(vi.mocked(console.error)).toHaveBeenCalledWith(
-        expect.stringContaining("Option '--directory <value>' argument missing"),
-      );
-    });
-
-    it("rejects a flag given where a value is expected", async () => {
-      expect(await runCli(["stats", "--directory", "--json"])).toBe(1);
-      expect(vi.mocked(console.error)).toHaveBeenCalledWith(
-        expect.stringContaining("Option '--directory' argument is ambiguous"),
-      );
-    });
-  });
-
   describe("browse", () => {
     it("runs browse when no command is given, or when only options are", async () => {
       await writeFile(path.join(outDir, "locales", "de.json"), JSON.stringify({ messages: {}, sources: {} }));
@@ -255,6 +190,55 @@ describe("runCli", () => {
       expect(await runCli(["browse", "--root", root, "--list"])).toBe(0);
       expect(printed(vi.mocked(console.log))).toMatch(/de\s+0\/1 translated\n.*en\s+1\/1 translated \(source\)/);
       expect(browser.run).not.toHaveBeenCalled();
+    });
+
+    it("adds registry coverage to the list when a registry exists", async () => {
+      await writeFile(
+        path.join(outDir, "registry.json"),
+        JSON.stringify({ version: 1, entries: { a: entry("a", "active", OLD) } }),
+      );
+      await writeFile(path.join(outDir, "locales", "de.json"), JSON.stringify({ messages: {}, sources: {} }));
+
+      expect(await runCli(["browse", "--root", root, "--list"])).toBe(0);
+      const output = printed(vi.mocked(console.log));
+      expect(output).toContain("Registry: 1 entries (1 active, 0 orphaned)");
+      expect(output).toContain("de  0/1 translated (0.0%) · 1 missing · 0 outdated · 0 orphaned");
+      expect(browser.run).not.toHaveBeenCalled();
+    });
+
+    it("prints the stats report as JSON with --list --json", async () => {
+      await writeFile(
+        path.join(outDir, "registry.json"),
+        JSON.stringify({ version: 1, entries: { a: entry("a", "active", OLD) } }),
+      );
+      await writeFile(path.join(outDir, "locales", "de.json"), JSON.stringify({ messages: {}, sources: {} }));
+
+      expect(await runCli(["browse", "--root", root, "--list", "--json"])).toBe(0);
+      const report = JSON.parse(printed(vi.mocked(console.log))) as {
+        registry: { total: number };
+        locales: { locale: string; missing: string[] }[];
+      };
+      expect(report.registry.total).toBe(1);
+      expect(report.locales).toEqual([expect.objectContaining({ locale: "de", missing: ["a"] })]);
+    });
+
+    it("reports that there is nothing to report with --list --json when no registry exists", async () => {
+      await writeFile(path.join(outDir, "locales", "de.json"), JSON.stringify({ messages: {}, sources: {} }));
+
+      expect(await runCli(["browse", "--root", root, "--list", "--json"])).toBe(0);
+      expect(printed(vi.mocked(console.log))).toMatch(/no registry found .*nothing to report/);
+    });
+
+    it("rejects an unknown option given with --list", async () => {
+      expect(await runCli(["browse", "--list", "--bogus"])).toBe(1);
+      expect(vi.mocked(console.error)).toHaveBeenCalledWith(expect.stringContaining("Unknown option '--bogus'"));
+    });
+
+    it("rejects an option that is missing its value", async () => {
+      expect(await runCli(["browse", "--list", "--directory"])).toBe(1);
+      expect(vi.mocked(console.error)).toHaveBeenCalledWith(
+        expect.stringContaining("Option '--directory <value>' argument missing"),
+      );
     });
 
     it("says there is nothing to list when the catalogue directory is empty", async () => {
