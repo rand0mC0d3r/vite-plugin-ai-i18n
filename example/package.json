@@ -16,7 +16,7 @@
   "dependencies": {
     "react": "19.3.1",
     "react-dom": "^19.3.1",
-    "vite-plugin-ai-auto-i18n": "0.9.53"
+    "vite-plugin-ai-auto-i18n": "file:.."
   },
   "devDependencies": {
     "@types/node": "26.6.11",
