@@ -2,8 +2,8 @@ import path from "node:path";
 
 import { emptyRegistry } from "../identity/registry.js";
 import { pluginError, pluginMessage } from "../messages.js";
-import { LOCALE_TAG, localeFileSchema, registryEntrySchema, registryFileSchema } from "../schemas.js";
-import type { Catalog, Registry, RegistryEntry } from "../types.js";
+import { callCostSchema, LOCALE_TAG, localeFileSchema, registryEntrySchema, registryFileSchema } from "../schemas.js";
+import type { CallCost, Catalog, Registry, RegistryEntry } from "../types.js";
 import { safeParse } from "../validator.js";
 import { readJsonFile, toJson, writeFileIfChanged } from "./files.js";
 
@@ -75,8 +75,8 @@ export function pruneLocaleFile(file: LocaleFile, keep: ReadonlySet<string>): { 
 }
 
 /**
- * Loads the registry. Invalid entries are dropped individually so the IDs of the valid ones stay stable; a file with
- * the wrong top-level shape is replaced by an empty registry.
+ * Loads the registry. Invalid entries and costs are dropped individually so the IDs of the valid ones stay stable; a
+ * file with the wrong top-level shape is replaced by an empty registry.
  */
 export async function loadRegistry(file: string, warn?: (message: string) => void): Promise<Registry> {
   const parsed = await readJsonFile<unknown>(file, null, warn);
@@ -92,7 +92,13 @@ export async function loadRegistry(file: string, warn?: (message: string) => voi
     if (entry.ok) entries[key] = entry.value;
     else warn?.(pluginMessage(`dropped invalid registry entry "${key}" in ${file}.`));
   }
-  return { version: 1, entries };
+  const costs: Record<string, CallCost> = {};
+  for (const [key, value] of Object.entries(header.value.costs ?? {})) {
+    const call = safeParse(callCostSchema, value);
+    if (call.ok) costs[key] = call.value;
+    else warn?.(pluginMessage(`dropped invalid cost record "${key}" in ${file}.`));
+  }
+  return { version: 1, entries, costs };
 }
 
 /** Writes the registry to `file`, skipping the write when the content has not changed. */

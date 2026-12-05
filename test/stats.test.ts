@@ -20,6 +20,7 @@ function entry(id: string, overrides: Partial<RegistryEntry> = {}): RegistryEntr
 describe("computeStats", () => {
   const registry: Registry = {
     version: 1,
+    costs: {},
     entries: {
       a: entry("a", { component: "Header" }),
       b: entry("b", { component: "Header" }),
@@ -32,6 +33,7 @@ describe("computeStats", () => {
   it("breaks ties between orphans with the same last-seen time by ID", () => {
     const tied: Registry = {
       version: 1,
+      costs: {},
       entries: {
         z: entry("z", { status: "orphaned", lastSeen: "2020-01-01T00:00:00.000Z" }),
         m: entry("m", { status: "orphaned", lastSeen: "2020-01-01T00:00:00.000Z" }),
@@ -81,7 +83,7 @@ describe("computeStats", () => {
 
   it("reports null average and full coverage when there is nothing to translate", () => {
     expect(computeStats(registry, {}).averageCoverage).toBeNull();
-    const empty = computeStats({ version: 1, entries: {} }, { de: { messages: {}, sources: {} } });
+    const empty = computeStats({ version: 1, entries: {}, costs: {} }, { de: { messages: {}, sources: {} } });
     expect(empty.locales[0].coverage).toBe(1);
     expect(empty.averageCoverage).toBe(1);
   });

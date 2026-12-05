@@ -63,8 +63,25 @@ export const registryEntrySchema = object({
   lastSeen: string,
 });
 
-/** Validates the top level of `registry.json`. Entries are checked one at a time when they are loaded. */
-export const registryFileSchema = object({ version: literal(1), entries: record });
+/** Validates a recorded AI call read from `registry.json`. Keys not listed here are dropped from the result. */
+export const callCostSchema = object({
+  id: string,
+  at: string,
+  sourceLocale: string,
+  locale: string,
+  provider: string,
+  model: string,
+  ids: array(string),
+  inputTokens: optionalUndefined(number),
+  outputTokens: optionalUndefined(number),
+  cost: optionalUndefined(number),
+});
+
+/**
+ * Validates the top level of `registry.json`. Entries and costs are checked one at a time when they are loaded. `costs`
+ * is optional so registries written before it existed still load.
+ */
+export const registryFileSchema = object({ version: literal(1), entries: record, costs: optional(record) });
 
 const nonEmptyString = narrow(string, (value) => value.length > 0, "a non-empty string");
 

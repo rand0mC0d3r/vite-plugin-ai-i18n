@@ -1,15 +1,44 @@
 import { randomUUID } from "node:crypto";
 
+import { estimateCost } from "../costs.js";
 import { pluginError } from "../messages.js";
-import type { ExtractedMessage, Registry, RegistryEntry, ResolvedMessage } from "../types.js";
+import type { ExtractedMessage, Registry, RegistryEntry, ResolvedMessage, UsageReport } from "../types.js";
 
 /** Milliseconds in one minute. Converts `orphanRetentionMinutes` to a timestamp offset. */
 const MINUTE_MS = 60 * 1000;
 /** 30 days. */
 export const DEFAULT_ORPHAN_RETENTION_MINUTES = 30 * 24 * 60;
 
-/** A registry with no entries, used when no usable file exists yet. */
-export const emptyRegistry = (): Registry => ({ version: 1, entries: {} });
+/** A registry with no entries or costs, used when no usable file exists yet. */
+export const emptyRegistry = (): Registry => ({ version: 1, entries: {}, costs: {} });
+
+/**
+ * Appends one completed AI request to the registry's `costs`, using the same fields as the console log, and returns its
+ * `call_` ID. `at` defaults to now.
+ */
+export function recordCost(
+  registry: Registry,
+  sourceLocale: string,
+  locale: string,
+  report: UsageReport,
+  at: string = new Date().toISOString(),
+): string {
+  const id = `call_${randomUUID().replaceAll("-", "").slice(0, 16)}`;
+  const cost = estimateCost(report);
+  registry.costs[id] = {
+    id,
+    at,
+    sourceLocale,
+    locale,
+    provider: report.provider,
+    model: report.model,
+    ids: report.ids,
+    ...(report.inputTokens === undefined ? {} : { inputTokens: report.inputTokens }),
+    ...(report.outputTokens === undefined ? {} : { outputTokens: report.outputTokens }),
+    ...(cost === undefined ? {} : { cost }),
+  };
+  return id;
+}
 
 /** One ordering key for both old and new occurrences, so IDs follow the same position in each list. */
 function orderKey(file: string, start: number): string {

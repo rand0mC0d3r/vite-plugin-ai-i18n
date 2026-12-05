@@ -47,6 +47,7 @@ describe("stats", () => {
   it("computes registry counts, per-locale coverage and orphans", async () => {
     const registry: Registry = {
       version: 1,
+      costs: {},
       entries: {
         a: entry("a", { component: "Header" }),
         b: entry("b", { component: "Header" }),

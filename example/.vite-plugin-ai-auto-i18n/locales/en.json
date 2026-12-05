@@ -1,18 +1,18 @@
 {
   "messages": {
-    "msg_bbdecbc18eb24e52": "Most gracious greetings, {name}. Your Majesty is most welcome.",
-    "msg_3fc879f51af14488": "Hey {name}, so good to see you!",
-    "msg_baa7256505584cff": "Attention, {name}. State your status.",
-    "msg_7396f8ccf67449a0": "{count, plural, =0 {Meeting} one {# hour} other {# hours}}",
-    "msg_a3a78940d7dd495e": "{count, plural, =0 {Now} one {# minute ago} other {# minutes ago}}",
-    "msg_0737f496e8dc480e": "{count, plural, offset:1 =0 {Nobody is editing this document} =1 {{name} is editing this document} other {{name} and # others are editing this document}}"
+    "msg_f355c3f7c00743bd": "Greetings, {name}. Your Royal Highness, it is our most humble honor to welcome you.",
+    "msg_4018e567cbe446b1": "Hey {name}, so good to see you, my friend! What's up?",
+    "msg_e9fd23bd43754fb5": "Attention, {name}! Report for duty immediately!",
+    "msg_d0854e07549f46bf": "{count, plural, =0 {Meeting} one {# hour} other {# hours}}",
+    "msg_a5e186ee88524ed0": "{count, plural, =0 {Now} one {# minute ago} other {# minutes ago}}",
+    "msg_d35a7c066f234410": "{count, plural, offset:1 =0 {Nobody is editing this document} =1 {{name} is editing this document} other {{name} and # others are editing this document}}"
   },
   "sources": {
-    "msg_bbdecbc18eb24e52": "Hello {name}",
-    "msg_3fc879f51af14488": "Hello {name}",
-    "msg_baa7256505584cff": "Hello {name}",
-    "msg_7396f8ccf67449a0": "{count} hours",
-    "msg_a3a78940d7dd495e": "{count} minutes ago",
-    "msg_0737f496e8dc480e": "{name} is editing this document"
+    "msg_f355c3f7c00743bd": "Hello {name}",
+    "msg_4018e567cbe446b1": "Hello {name}",
+    "msg_e9fd23bd43754fb5": "Hello {name}",
+    "msg_d0854e07549f46bf": "{count} hours",
+    "msg_a5e186ee88524ed0": "{count} minutes ago",
+    "msg_d35a7c066f234410": "{name} is editing this document"
   }
 }

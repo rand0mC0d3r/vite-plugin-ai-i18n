@@ -239,8 +239,11 @@ Each extracted message is matched against `.vite-plugin-ai-auto-i18n/registry.js
       "lastSeen": "2026-11-14T14:54:42.201Z",
     },
   },
+  "costs": {},
 }
 ```
+
+The `costs` object holds one record per AI call, next to `entries`. It is written only when the [`costs`](#plugin-options-vite-i18nconfigjs) option is on, and is described under [Debugging](#debugging).
 
 The fingerprint is a hash of the normalized source text only. Component names, file paths and positions are not part of it, so moving or renaming a file or component does not change the ID. Whitespace-only edits do not change it either. `location` is informational and is not part of identity.
 
@@ -670,7 +673,7 @@ If you upgrade from a version that took options in `vite.config.ts` (`autoI18n({
 | `orphanRetentionMinutes` | `number`                                                                        | `43200` (30 days)                       | Minutes an orphaned message is kept before deletion. `0` deletes on the next build; `Infinity` keeps forever.                                        |
 | `localeConcurrency`      | `number`                                                                        | `2`                                     | Locales translated at the same time. Values below 1 are raised to 1, and fractions are rounded down.                                                 |
 | `debug`                  | `boolean`                                                                       | `false`                                 | Logs each message sent to the provider, each translation received, and each removed orphan, with timestamps.                                         |
-| `costs`                  | `boolean`                                                                       | `false`                                 | Logs each AI request that produced translations: time, message IDs, model, tokens and estimated cost.                                                |
+| `costs`                  | `boolean`                                                                       | `false`                                 | Logs each AI request that produced translations and stores it in `costs` in `registry.json`: time, message IDs, model, tokens and estimated cost.    |
 
 <details>
 <summary><strong>Locale groups</strong>: ready-made lists for the <code>locales</code> option</summary>
@@ -996,6 +999,8 @@ Set `debug: true` to print every translation exchange to the console. Each line 
 - `received`: each translation received back
 
 Set `costs: true` to log each AI request that produced translations, prefixed `[vite-plugin-ai-auto-i18n costs]`. Each line gives the time, the locale pair, the message IDs, the provider and model, the input and output tokens, and the estimated USD cost. Costs come from a built-in price table for the default Anthropic and OpenAI models. Models without a price, Gemini, and custom providers that do not report usage show "cost unknown". Prices change, so treat the estimate as approximate. Requests that fail to parse are billed by the provider but not logged.
+
+The same request is also stored in the `costs` object of `registry.json`, keyed by a `call_` ID, with `at`, `sourceLocale`, `locale`, `provider`, `model`, `ids`, `inputTokens`, `outputTokens` and `cost` (omitted when the model has no price). Records are written only while `costs` is on. Nothing removes them, so the object grows with every call. Calls from custom providers that do not report usage are logged but not stored.
 
 ### Upgrading from an earlier version
 

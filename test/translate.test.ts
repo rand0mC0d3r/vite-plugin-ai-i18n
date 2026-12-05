@@ -55,14 +55,44 @@ describe("translateLocale costs", () => {
     expect(String(log.mock.calls[0][0])).toContain("en -> de 2 messages translated, provider reported no usage");
   });
 
-  it("neither logs nor passes onUsage when costs is off", async () => {
+  it("neither logs nor passes onUsage when costs is off, and returns no calls", async () => {
     const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
     const p = provider({ a: "Speichern" });
 
-    await translateLocale({ ...base, provider: p, requests: [text("a")], previous: emptyLocaleFile(), costs: false });
+    const result = await translateLocale({
+      ...base,
+      provider: p,
+      requests: [text("a")],
+      previous: emptyLocaleFile(),
+      costs: false,
+    });
 
     expect(log).not.toHaveBeenCalled();
     expect(p.translate.mock.calls[0][0]).not.toHaveProperty("onUsage");
+    expect(result.calls).toEqual([]);
+  });
+
+  it("returns each reported request in calls, including those made before a partial failure", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const report = { provider: "openai", model: "gpt-4.1-mini", ids: ["a"], inputTokens: 10, outputTokens: 5 };
+    const p: TranslationProvider = {
+      translate: vi.fn<TranslationProvider["translate"]>((input) => {
+        input.onUsage?.(report);
+        return Promise.reject(
+          new PartialTranslationError("1 messages failed to translate: busy", { a: "Speichern" }, 1),
+        );
+      }),
+    };
+
+    const result = await translateLocale({
+      ...base,
+      provider: p,
+      requests: [text("a"), text("b")],
+      previous: emptyLocaleFile(),
+      costs: true,
+    });
+
+    expect(result.calls).toEqual([report]);
   });
 });
 

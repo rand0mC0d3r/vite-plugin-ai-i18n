@@ -78,3 +78,15 @@ The `stats` subcommand is gone. Its figures are now in the language list: when a
 **What still needs attention**
 
 - Add cancellation if long runs become a problem. Right now the only way out is to wait or kill the process.
+
+## 2026-12-05: Storing AI call costs in the registry
+
+Each AI call's cost used to be logged only. `registry.json` now has a `costs` object next to `entries`, keyed by a `call_` ID. A record holds the same fields the console line prints: time, locale pair, provider, model, message IDs, tokens and the estimated USD `cost`, taken from `estimateCost` in [costs.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/costs.ts). No migration is needed, because the old cost logic was never used.
+
+**What to remember**
+
+- Recording is gated by the `costs` option. Without it, `costs` stays `{}` and `registry.json` changes only as before. This was a deliberate choice, so the file does not grow for users who did not ask for cost data.
+- `translateLocale` in [translate.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/core/translate.ts) collects the `UsageReport`s into `calls`. `buildCatalogs` in [engine.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/core/engine.ts) turns them into records with `recordCost` in [registry.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/identity/registry.ts). Calls from a locale that fails outright are not recorded, because the provider reported no usage for them.
+- Calls from providers that do not report token counts, such as Gemini, are logged but not stored. `translateLocale` does not know the provider or model at that point, so it cannot build a record. Fixing this needs the usage report to carry the provider and model through the whole path.
+- `costs` grows without bound. Nothing prunes it, unlike `orphanRetentionMinutes` for `entries`. Add a retention rule before this is enabled on large projects.
+- Test edits can leave duplicate or missing lines. After editing several fixtures or describe blocks, re-grep the file and check that each `describe` header is still present. A missing header caused a parse error during this change.

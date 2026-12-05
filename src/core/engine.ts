@@ -1,4 +1,4 @@
-import { pruneOrphans, reconcile } from "../identity/registry.js";
+import { pruneOrphans, reconcile, recordCost } from "../identity/registry.js";
 import { emptyLocaleFile, type LocaleFile } from "../io/store.js";
 import type {
   Catalog,
@@ -31,7 +31,7 @@ export interface CatalogBuildInput {
   provider?: TranslationProvider | undefined;
   /** Logs every message sent to and received from the provider. */
   debug: boolean;
-  /** Logs each AI request that produced translations, with its model, tokens and estimated cost. */
+  /** Logs each AI request that produced translations, and records it in `registry.costs` with its estimated cost. */
   costs: boolean;
 }
 
@@ -100,6 +100,7 @@ export async function buildCatalogs(input: CatalogBuildInput): Promise<CatalogBu
     const locale = localesToTranslate[index];
     if (outcome.status === "fulfilled") {
       locales.set(locale, outcome.value);
+      for (const call of outcome.value.calls) recordCost(registry, input.sourceLocale, locale, call);
       if (locale === input.sourceLocale) {
         for (const [id, text] of Object.entries(outcome.value.file.messages)) sourceCatalog[id] = text;
       }

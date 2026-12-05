@@ -1,201 +1,201 @@
 {
   "version": 1,
   "entries": {
-    "msg_6e1fe6b842a14002": {
-      "id": "msg_6e1fe6b842a14002",
+    "msg_8da6c62a9b6c404a": {
+      "id": "msg_8da6c62a9b6c404a",
       "source": "Language",
       "component": "App",
       "fingerprint": "07d063673ec09451f1364e37",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/main.tsx:681",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_98ef3616eabb4142": {
-      "id": "msg_98ef3616eabb4142",
+    "msg_3e0f6720ad674ecc": {
+      "id": "msg_3e0f6720ad674ecc",
       "source": "Welcome back, {firstName} {lastName}",
       "component": "<module>",
       "fingerprint": "c09c9958e7bf1061064b999b",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:281",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_f1a1e0752f634c05": {
-      "id": "msg_f1a1e0752f634c05",
+    "msg_a33b20de3efe4e3d": {
+      "id": "msg_a33b20de3efe4e3d",
       "source": "Welcome back, {firstName} {lastName}",
       "component": "DocumentDashboard",
       "fingerprint": "c09c9958e7bf1061064b999b",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:3223",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_61bc621ace774c74": {
-      "id": "msg_61bc621ace774c74",
+    "msg_e8a35b0ad5c44b20": {
+      "id": "msg_e8a35b0ad5c44b20",
       "source": "{gender, select, male {He} female {She} other {They}}",
       "component": "<anonymous>",
       "fingerprint": "2269ab472153e1cc43fc8eaf",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:972",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_e9abec0e844a4950": {
-      "id": "msg_e9abec0e844a4950",
+    "msg_923318e749b24471": {
+      "id": "msg_923318e749b24471",
       "source": "Online",
       "component": "<anonymous>",
       "fingerprint": "7912acb862b06a19e6e6595a",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:1133",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_e77c3565ce5c4043": {
-      "id": "msg_e77c3565ce5c4043",
+    "msg_aa998498e3f34042": {
+      "id": "msg_aa998498e3f34042",
       "source": "Offline",
       "component": "<anonymous>",
       "fingerprint": "267c143ff40c44057705ac71",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:1167",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_11a7a1e125b24704": {
-      "id": "msg_11a7a1e125b24704",
+    "msg_0b9c61aa92284ebe": {
+      "id": "msg_0b9c61aa92284ebe",
       "source": "Busy",
       "component": "<anonymous>",
       "fingerprint": "72929b5cd5830d3f24b73bb4",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:1199",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_a938f7bcfa5c4071": {
-      "id": "msg_a938f7bcfa5c4071",
+    "msg_07e8680677044205": {
+      "id": "msg_07e8680677044205",
       "source": "Unknown",
       "component": "<anonymous>",
       "fingerprint": "54cec7d9284a080602ad51d7",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:1229",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_82f3c1245f9e4350": {
-      "id": "msg_82f3c1245f9e4350",
+    "msg_466162dd47aa422d": {
+      "id": "msg_466162dd47aa422d",
       "source": "Administrator",
       "component": "<anonymous>",
       "fingerprint": "00ba3e2450fb2bd5146eebd4",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:1360",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_d55fcd9ce89c4f76": {
-      "id": "msg_d55fcd9ce89c4f76",
+    "msg_02c446f9b48344e4": {
+      "id": "msg_02c446f9b48344e4",
       "source": "Editor",
       "component": "<anonymous>",
       "fingerprint": "f468381fe74beef6535cde33",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:1400",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_f779be8bcffa4646": {
-      "id": "msg_f779be8bcffa4646",
+    "msg_b2d10d6412b7468f": {
+      "id": "msg_b2d10d6412b7468f",
       "source": "Viewer",
       "component": "<anonymous>",
       "fingerprint": "a229372041edd7d8cda0c9c6",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:1433",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_d9691063b0964830": {
-      "id": "msg_d9691063b0964830",
+    "msg_71be891a2c254792": {
+      "id": "msg_71be891a2c254792",
       "source": "User",
       "component": "<anonymous>",
       "fingerprint": "0a451b42503e84b7d070f4d0",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:1465",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_2a4488f0d3c8478a": {
-      "id": "msg_2a4488f0d3c8478a",
+    "msg_ea354074c68e4d24": {
+      "id": "msg_ea354074c68e4d24",
       "source": "{platform, select, ios {iOS} android {Android} web {Web} other {Unknown platform}}",
       "component": "<anonymous>",
       "fingerprint": "814729fa4c1f5cf02f3e035c",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:1526",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_71ba8baa0c0147ba": {
-      "id": "msg_71ba8baa0c0147ba",
+    "msg_ce2ee8a852a84ff2": {
+      "id": "msg_ce2ee8a852a84ff2",
       "source": "{theme, select, dark {Dark mode} light {Light mode} other {System default}}",
       "component": "<anonymous>",
       "fingerprint": "043af0928b3e4cd6ca875d61",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:1648",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_8d6b7dda9e574e11": {
-      "id": "msg_8d6b7dda9e574e11",
+    "msg_65d9b4c1af4e4c2e": {
+      "id": "msg_65d9b4c1af4e4c2e",
       "source": "Hello",
       "component": "DocumentDashboard",
       "fingerprint": "db840709dd6e9017c17423f5",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:2489",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_a8077add86ee45d3": {
-      "id": "msg_a8077add86ee45d3",
+    "msg_12c7a243b3cf4fb8": {
+      "id": "msg_12c7a243b3cf4fb8",
       "source": "Hello {name}",
       "component": "DocumentDashboard",
       "fingerprint": "a0edd07f68b11dbac2ba3da6",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:2523",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_bbdecbc18eb24e52": {
-      "id": "msg_bbdecbc18eb24e52",
+    "msg_f355c3f7c00743bd": {
+      "id": "msg_f355c3f7c00743bd",
       "source": "Hello {name}",
       "component": "DocumentDashboard",
       "fingerprint": "e2d110b2d25683729c067d90",
       "hint": "Be very formal. This is for royalties. Fell free to add royal words",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:2595",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_3fc879f51af14488": {
-      "id": "msg_3fc879f51af14488",
+    "msg_4018e567cbe446b1": {
+      "id": "msg_4018e567cbe446b1",
       "source": "Hello {name}",
       "component": "DocumentDashboard",
       "fingerprint": "6468f5b6f8e3a06b710f8eaf",
       "hint": "Speak like with a friend you are very close to, using casual and familiar language",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:2810",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_baa7256505584cff": {
-      "id": "msg_baa7256505584cff",
+    "msg_e9fd23bd43754fb5": {
+      "id": "msg_e9fd23bd43754fb5",
       "source": "Hello {name}",
       "component": "DocumentDashboard",
       "fingerprint": "aa2326e2f3f6a7d515ef74cb",
       "hint": "Speak like in the army, using strict and disciplined language",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:3040",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_7396f8ccf67449a0": {
-      "id": "msg_7396f8ccf67449a0",
+    "msg_d0854e07549f46bf": {
+      "id": "msg_d0854e07549f46bf",
       "source": "{count} hours",
       "component": "DocumentDashboard",
       "fingerprint": "9e47d4c52c69c471c496a9bb",
@@ -203,295 +203,295 @@
       "hint": "Use 'Meeting' when count = 0",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:3422",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_abfb4c5cfb534539": {
-      "id": "msg_abfb4c5cfb534539",
+    "msg_fd87c7b108f94044": {
+      "id": "msg_fd87c7b108f94044",
       "source": "{count} items",
       "component": "DocumentDashboard",
       "fingerprint": "f5c0ffe545d23b0dc53ea73b",
       "autoPlural": true,
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:3515",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_1884391b1e294f3d": {
-      "id": "msg_1884391b1e294f3d",
+    "msg_0a0a75ad396f4689": {
+      "id": "msg_0a0a75ad396f4689",
       "source": "{count} items",
       "component": "DocumentDashboard",
       "fingerprint": "f5c0ffe545d23b0dc53ea73b",
       "autoPlural": true,
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:3580",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_d78a4f6a6efd4365": {
-      "id": "msg_d78a4f6a6efd4365",
+    "msg_f751fde5a6c74241": {
+      "id": "msg_f751fde5a6c74241",
       "source": "{count} items",
       "component": "DocumentDashboard",
       "fingerprint": "f5c0ffe545d23b0dc53ea73b",
       "autoPlural": true,
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:3637",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_32c4967bf4544ed8": {
-      "id": "msg_32c4967bf4544ed8",
+    "msg_f38512041e1b430c": {
+      "id": "msg_f38512041e1b430c",
       "source": "{count} items",
       "component": "DocumentDashboard",
       "fingerprint": "f5c0ffe545d23b0dc53ea73b",
       "autoPlural": true,
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:3694",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_662eac267b444687": {
-      "id": "msg_662eac267b444687",
+    "msg_6bf4bc3fbe0f4c67": {
+      "id": "msg_6bf4bc3fbe0f4c67",
       "source": "{count, plural, =0 {Empty} =1 {Just one} =2 {A pair} other {# items}}",
       "component": "DocumentDashboard",
       "fingerprint": "9aa66d497104168bf82f8b20",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:3802",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_77ca2c701c8e4e0a": {
-      "id": "msg_77ca2c701c8e4e0a",
+    "msg_1faa3b385e0e4c18": {
+      "id": "msg_1faa3b385e0e4c18",
       "source": "{count, plural, offset:1 =0 {Nobody} =1 {Only you} one {You and one other} other {You and # others}}",
       "component": "DocumentDashboard",
       "fingerprint": "24e643a7bb99e1b20fd780ea",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:3924",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_9f4a39cec1074bd3": {
-      "id": "msg_9f4a39cec1074bd3",
+    "msg_f96e16d4f8934f2e": {
+      "id": "msg_f96e16d4f8934f2e",
       "source": "{position, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
       "component": "DocumentDashboard",
       "fingerprint": "e70f2183dc8dcf79f715fcf4",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:4115",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_471fae6d10a34362": {
-      "id": "msg_471fae6d10a34362",
+    "msg_02ed95942490425f": {
+      "id": "msg_02ed95942490425f",
       "source": "{gender, select, male {He has {count, plural, one {# file} other {# files}}} female {She has {count, plural, one {# file} other {# files}}} other {They have {count, plural, one {# file} other {# files}}}}",
       "component": "DocumentDashboard",
       "fingerprint": "a5cb894a816e0a855ac80028",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:4425",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_9747d72b2530497d": {
-      "id": "msg_9747d72b2530497d",
+    "msg_330dbac675fe4592": {
+      "id": "msg_330dbac675fe4592",
       "source": "{count, plural, one {{gender, select, male {He has one file} female {She has one file} other {They have one file}}} other {{gender, select, male {He has # files} female {She has # files} other {They have # files}}}}",
       "component": "DocumentDashboard",
       "fingerprint": "391d24a46768f981c41625d9",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:4846",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_746acdf5476d4de5": {
-      "id": "msg_746acdf5476d4de5",
+    "msg_3b10fdc7c6c94f37": {
+      "id": "msg_3b10fdc7c6c94f37",
       "source": "{user} uploaded {count, plural, one {# file} other {# files}} to {folder}",
       "component": "DocumentDashboard",
       "fingerprint": "5ce618724f61e4790b42f45d",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:5234",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_7fbc6a39956344b8": {
-      "id": "msg_7fbc6a39956344b8",
+    "msg_43fc525f2aa048d5": {
+      "id": "msg_43fc525f2aa048d5",
       "source": "{name} has {unread, plural, =0 {no unread messages} one {# unread message} other {# unread messages}} and {total} total messages",
       "component": "DocumentDashboard",
       "fingerprint": "e686e1f3a35def801b3e39e2",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:5464",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_32ce51017ff348c9": {
-      "id": "msg_32ce51017ff348c9",
+    "msg_46c9782e5ff54693": {
+      "id": "msg_46c9782e5ff54693",
       "source": "{count, plural, one {# item costs {price} EUR} other {# items cost {price} EUR each}}",
       "component": "DocumentDashboard",
       "fingerprint": "605f2d8815182f30439f0ede",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:5791",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_704b13d4c6a14603": {
-      "id": "msg_704b13d4c6a14603",
+    "msg_759b94a68d3e4aff": {
+      "id": "msg_759b94a68d3e4aff",
       "source": "Balance: {amount, number}",
       "component": "DocumentDashboard",
       "fingerprint": "06cedc2dc733de866332fc05",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:6026",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_ba87086de6ff4971": {
-      "id": "msg_ba87086de6ff4971",
+    "msg_8cded6c2bdb14402": {
+      "id": "msg_8cded6c2bdb14402",
       "source": "Balance: {amount, number, integer}",
       "component": "DocumentDashboard",
       "fingerprint": "97a552b4d05dc44df9f07648",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:6105",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_5e8c9bbc7d294ce8": {
-      "id": "msg_5e8c9bbc7d294ce8",
+    "msg_7ebf76e9e1a0469d": {
+      "id": "msg_7ebf76e9e1a0469d",
       "source": "Discount: {discount, number, percent}",
       "component": "DocumentDashboard",
       "fingerprint": "72620678cd34442192863f08",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:6193",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_aa07f3de98f547d1": {
-      "id": "msg_aa07f3de98f547d1",
+    "msg_52f533aba020424d": {
+      "id": "msg_52f533aba020424d",
       "source": "Price: {price, number, currency}",
       "component": "DocumentDashboard",
       "fingerprint": "f19a2ff959f768a4facbf577",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:6280",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_ee1ceed931454f52": {
-      "id": "msg_ee1ceed931454f52",
+    "msg_b5e45dbd863d4297": {
+      "id": "msg_b5e45dbd863d4297",
       "source": "Price: {price, number, EUR}",
       "component": "DocumentDashboard",
       "fingerprint": "a966828a9a87068e9a7ac9e2",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:6361",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_0c762139877c44ed": {
-      "id": "msg_0c762139877c44ed",
+    "msg_0ab43b4b422d4b98": {
+      "id": "msg_0ab43b4b422d4b98",
       "source": "Price: {price, number, GBP}",
       "component": "DocumentDashboard",
       "fingerprint": "41c8f868bb6b72e810ae371f",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:6437",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_d751953c510948c5": {
-      "id": "msg_d751953c510948c5",
+    "msg_378817ec47d64fdb": {
+      "id": "msg_378817ec47d64fdb",
       "source": "Scientific: {value, number, scientific}",
       "component": "DocumentDashboard",
       "fingerprint": "b08d47923bd90a2ffba3d05e",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:6513",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_711d02ba049e49a9": {
-      "id": "msg_711d02ba049e49a9",
+    "msg_29945d14c7564613": {
+      "id": "msg_29945d14c7564613",
       "source": "Today is {date, date}",
       "component": "DocumentDashboard",
       "fingerprint": "14916a771ec9b36051ff1a12",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:6642",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_f75b23ed0bc048dc": {
-      "id": "msg_f75b23ed0bc048dc",
+    "msg_1e84572d15ed4653": {
+      "id": "msg_1e84572d15ed4653",
       "source": "Date: {date, date, short}",
       "component": "DocumentDashboard",
       "fingerprint": "2f779e190602b2e60e2a8994",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:6715",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_c967ff8db0d8495f": {
-      "id": "msg_c967ff8db0d8495f",
+    "msg_ce269ab2819044b4": {
+      "id": "msg_ce269ab2819044b4",
       "source": "Date: {date, date, medium}",
       "component": "DocumentDashboard",
       "fingerprint": "983566c4a4751c581ff8243f",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:6792",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_f089eade9a824b37": {
-      "id": "msg_f089eade9a824b37",
+    "msg_9fef960321b541f1": {
+      "id": "msg_9fef960321b541f1",
       "source": "Date: {date, date, long}",
       "component": "DocumentDashboard",
       "fingerprint": "ab45f78bbf3a33dd293b0966",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:6870",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_cc0484501e59499a": {
-      "id": "msg_cc0484501e59499a",
+    "msg_f051f34e5bca4561": {
+      "id": "msg_f051f34e5bca4561",
       "source": "Date: {date, date, full}",
       "component": "DocumentDashboard",
       "fingerprint": "950c2fbf650958b22ded2d5e",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:6946",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_2a7585f8b16840ea": {
-      "id": "msg_2a7585f8b16840ea",
+    "msg_b987df134b6b4e56": {
+      "id": "msg_b987df134b6b4e56",
       "source": "Time: {time, time, short}",
       "component": "DocumentDashboard",
       "fingerprint": "78184c5430c675b7dbd6635e",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:7022",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_35d4a5691fcb4f83": {
-      "id": "msg_35d4a5691fcb4f83",
+    "msg_69eae53921074fe9": {
+      "id": "msg_69eae53921074fe9",
       "source": "Updated {date, date, short} at {time, time, short}",
       "component": "DocumentDashboard",
       "fingerprint": "81c43f23ecec092295674eea",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:7112",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_3b1e85fb77d74450": {
-      "id": "msg_3b1e85fb77d74450",
+    "msg_9caf4f0deb8c4c3e": {
+      "id": "msg_9caf4f0deb8c4c3e",
       "source": "{count, plural, one {# second ago} other {# seconds ago}}",
       "component": "DocumentDashboard",
       "fingerprint": "c54e95b7bcdc09e46b55ca4b",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:7325",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_e61c1353bcdd47f4": {
-      "id": "msg_e61c1353bcdd47f4",
+    "msg_15b48e3248394ba0": {
+      "id": "msg_15b48e3248394ba0",
       "source": "{count, plural, =0 {Now} one {# second ago} other {# seconds ago}}",
       "component": "DocumentDashboard",
       "fingerprint": "c8d25940e5b3a70333d2ae7d",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:7422",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_a3a78940d7dd495e": {
-      "id": "msg_a3a78940d7dd495e",
+    "msg_a5e186ee88524ed0": {
+      "id": "msg_a5e186ee88524ed0",
       "source": "{count} minutes ago",
       "component": "DocumentDashboard",
       "fingerprint": "8c1e222216c0de72e00f8809",
@@ -499,167 +499,167 @@
       "hint": "Use word 'Now' when count = 0",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:7528",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_ca3f70059f704371": {
-      "id": "msg_ca3f70059f704371",
+    "msg_0f68d3a24148442f": {
+      "id": "msg_0f68d3a24148442f",
       "source": "{count} seconds ago",
       "component": "DocumentDashboard",
       "fingerprint": "bff9b86a1dd0dde35e7c2088",
       "autoPlural": true,
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:7622",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_c4fc1237193942a2": {
-      "id": "msg_c4fc1237193942a2",
+    "msg_8b396f4b652d451d": {
+      "id": "msg_8b396f4b652d451d",
       "source": "{count, plural, one {# minute remaining} other {# minutes remaining}}",
       "component": "DocumentDashboard",
       "fingerprint": "d5868456357b49e3c76df441",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:7694",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_ec88aabd518a46d4": {
-      "id": "msg_ec88aabd518a46d4",
+    "msg_7c655383a51f4a59": {
+      "id": "msg_7c655383a51f4a59",
       "source": "{count, plural, =0 {Never} one {Once} other {# times}}",
       "component": "DocumentDashboard",
       "fingerprint": "23415ffa2a2f03f83c37c197",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:7803",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_e4209bbbb1f141de": {
-      "id": "msg_e4209bbbb1f141de",
+    "msg_55697ab807244688": {
+      "id": "msg_55697ab807244688",
       "source": "{count, plural, one {# person online} other {# people online}}",
       "component": "DocumentDashboard",
       "fingerprint": "4afdbfff2df505018557b249",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:7897",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_7e75d6e488624dd0": {
-      "id": "msg_7e75d6e488624dd0",
+    "msg_a6a5b2c1a9be4b99": {
+      "id": "msg_a6a5b2c1a9be4b99",
       "source": "This is '{not a variable}'",
       "component": "DocumentDashboard",
       "fingerprint": "0f4b26a07e97e00c5d17eb66",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:8041",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_134b884bb2564031": {
-      "id": "msg_134b884bb2564031",
+    "msg_ca48a41795d54308": {
+      "id": "msg_ca48a41795d54308",
       "source": "You're viewing {count} documents",
       "component": "DocumentDashboard",
       "fingerprint": "df31ea28eab02b13dfedcda7",
       "autoPlural": true,
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:8096",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_3f547afc301e4af5": {
-      "id": "msg_3f547afc301e4af5",
+    "msg_698bdfb60369413a": {
+      "id": "msg_698bdfb60369413a",
       "source": "Your balance is '{' {amount} '}'",
       "component": "DocumentDashboard",
       "fingerprint": "746dd2541ce548d3b2a4c748",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:8169",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_030c015c906f4d90": {
-      "id": "msg_030c015c906f4d90",
+    "msg_8cb50dcbd2bf49e8": {
+      "id": "msg_8cb50dcbd2bf49e8",
       "source": "There is {count} file",
       "component": "DocumentDashboard",
       "fingerprint": "10ad5f6f526267e303e3331b",
       "autoPlural": true,
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:8247",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_55e49cf4c141448d": {
-      "id": "msg_55e49cf4c141448d",
+    "msg_02f59c2682fe4291": {
+      "id": "msg_02f59c2682fe4291",
       "source": "{count, plural, =0 {No documents selected} one {# document selected} other {# documents selected}}",
       "component": "DocumentDashboard",
       "fingerprint": "3b13e899c016653a9492497e",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:8364",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_026221928d684117": {
-      "id": "msg_026221928d684117",
+    "msg_cde9bb176af44217": {
+      "id": "msg_cde9bb176af44217",
       "source": "{count} document selected",
       "component": "DocumentDashboard",
       "fingerprint": "60f871b626c1a5804581884f",
       "autoPlural": true,
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:8540",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_7b270d65cb3246fd": {
-      "id": "msg_7b270d65cb3246fd",
+    "msg_6f03a0fbf3d143fb": {
+      "id": "msg_6f03a0fbf3d143fb",
       "source": "{name} {gender, select, male {uploaded} female {uploaded} other {uploaded}} {count, plural, one {# photo} other {# photos}}",
       "component": "DocumentDashboard",
       "fingerprint": "189939fd876294036960b8fe",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:8620",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_e3e0d98ab2164803": {
-      "id": "msg_e3e0d98ab2164803",
+    "msg_d217d260082b457f": {
+      "id": "msg_d217d260082b457f",
       "source": "{name} uploaded {count} photo",
       "component": "DocumentDashboard",
       "fingerprint": "3b8a78f757f18b19a3c7172c",
       "autoPlural": true,
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:8943",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_be32c4fd420846c3": {
-      "id": "msg_be32c4fd420846c3",
+    "msg_901741b951a34eba": {
+      "id": "msg_901741b951a34eba",
       "source": "{count, plural, =0 {You have no notifications} one {You have # notification} other {You have # notifications}}",
       "component": "DocumentDashboard",
       "fingerprint": "0e3f47590b6fe49e0246c853",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:9123",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_cf472cd742c1440e": {
-      "id": "msg_cf472cd742c1440e",
+    "msg_2a42a34005c14026": {
+      "id": "msg_2a42a34005c14026",
       "source": "You have {count} notifications",
       "component": "DocumentDashboard",
       "fingerprint": "a6fb295ee357c9a82b942b4f",
       "autoPlural": true,
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:9327",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_ffecb648dce04b23": {
-      "id": "msg_ffecb648dce04b23",
+    "msg_3b223e24f47b405b": {
+      "id": "msg_3b223e24f47b405b",
       "source": "{count, plural, =0 {Nobody is editing this document} one {{name} is editing this document} other {{name} and # others are editing this document}}",
       "component": "DocumentDashboard",
       "fingerprint": "e44dc70b9b943234f0a345fc",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:9412",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_0737f496e8dc480e": {
-      "id": "msg_0737f496e8dc480e",
+    "msg_d35a7c066f234410": {
+      "id": "msg_d35a7c066f234410",
       "source": "{name} is editing this document",
       "component": "DocumentDashboard",
       "fingerprint": "16839aa08b919b3263f13611",
@@ -667,48 +667,153 @@
       "hint": "When count > 0, then say {name} and #-1 others are editing this document. When count = 0, then say Nobody is editing this document.",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:9740",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_02005199c23b438f": {
-      "id": "msg_02005199c23b438f",
+    "msg_94a3f6790a4a418a": {
+      "id": "msg_94a3f6790a4a418a",
       "source": "{used, number} MB used out of {total, number} MB ({percentage, number, percent})",
       "component": "DocumentDashboard",
       "fingerprint": "58a7fc9a6ca4fdd1f9398241",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:10090",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_d8a36b5e85024f13": {
-      "id": "msg_d8a36b5e85024f13",
+    "msg_3220cdeecf9542b0": {
+      "id": "msg_3220cdeecf9542b0",
       "source": "{role, select, owner {You own this album} editor {You can edit this album} viewer {You can view this album} other {You have no access to this album}}",
       "component": "DocumentDashboard",
       "fingerprint": "eb0ea036c976d91953381064",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:10325",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
     },
-    "msg_ee21f0018a7e4b5e": {
-      "id": "msg_ee21f0018a7e4b5e",
+    "msg_ebbefe9ed7b8417a": {
+      "id": "msg_ebbefe9ed7b8417a",
       "source": "{role, select, admin {{count, plural, one {Delete # user} other {Delete # users}}} user {{count, plural, one {Remove # item} other {Remove # items}}} other {Action unavailable}}",
       "component": "DocumentDashboard",
       "fingerprint": "22fc2a0252c52a62b5af086e",
       "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:10622",
       "status": "active",
-      "firstSeen": "2026-12-05T00:42:07.787Z",
-      "lastSeen": "2026-12-05T13:50:10.200Z"
+      "firstSeen": "2026-12-05T13:57:56.026Z",
+      "lastSeen": "2026-12-05T13:57:56.026Z"
+    }
+  },
+  "costs": {
+    "call_65407a9092f14574": {
+      "id": "call_65407a9092f14574",
+      "at": "2026-12-05T13:58:15.355Z",
+      "sourceLocale": "en",
+      "locale": "de",
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "ids": [
+        "msg_8da6c62a9b6c404a",
+        "msg_3e0f6720ad674ecc",
+        "msg_e8a35b0ad5c44b20",
+        "msg_923318e749b24471",
+        "msg_aa998498e3f34042",
+        "msg_0b9c61aa92284ebe",
+        "msg_07e8680677044205",
+        "msg_466162dd47aa422d",
+        "msg_02c446f9b48344e4",
+        "msg_b2d10d6412b7468f",
+        "msg_71be891a2c254792",
+        "msg_ea354074c68e4d24",
+        "msg_ce2ee8a852a84ff2",
+        "msg_65d9b4c1af4e4c2e",
+        "msg_12c7a243b3cf4fb8",
+        "msg_f355c3f7c00743bd",
+        "msg_4018e567cbe446b1",
+        "msg_e9fd23bd43754fb5",
+        "msg_a33b20de3efe4e3d",
+        "msg_d0854e07549f46bf",
+        "msg_fd87c7b108f94044",
+        "msg_0a0a75ad396f4689",
+        "msg_f751fde5a6c74241",
+        "msg_f38512041e1b430c",
+        "msg_6bf4bc3fbe0f4c67",
+        "msg_1faa3b385e0e4c18",
+        "msg_f96e16d4f8934f2e",
+        "msg_02ed95942490425f",
+        "msg_330dbac675fe4592",
+        "msg_3b10fdc7c6c94f37",
+        "msg_43fc525f2aa048d5",
+        "msg_46c9782e5ff54693",
+        "msg_759b94a68d3e4aff",
+        "msg_8cded6c2bdb14402",
+        "msg_7ebf76e9e1a0469d",
+        "msg_52f533aba020424d",
+        "msg_b5e45dbd863d4297",
+        "msg_0ab43b4b422d4b98",
+        "msg_378817ec47d64fdb",
+        "msg_29945d14c7564613"
+      ],
+      "inputTokens": 2745,
+      "outputTokens": 3952,
+      "cost": 0.0022505
     },
-    "msg_d235beb3a2644627": {
-      "id": "msg_d235beb3a2644627",
-      "source": "Hello cute dog",
-      "component": "DocumentDashboard",
-      "fingerprint": "7043961d1f1086b3c35d6a2f",
-      "location": "/home/bogdan/git/vite-plugin-ai-i18n/example/src/components/DocumentDashboard.tsx:2523",
-      "status": "orphaned",
-      "firstSeen": "2026-12-05T13:10:52.202Z",
-      "lastSeen": "2026-12-05T13:10:52.202Z"
+    "call_c9ebb74e3fd34104": {
+      "id": "call_c9ebb74e3fd34104",
+      "at": "2026-12-05T13:58:15.355Z",
+      "sourceLocale": "en",
+      "locale": "de",
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "ids": [
+        "msg_1e84572d15ed4653",
+        "msg_ce269ab2819044b4",
+        "msg_9fef960321b541f1",
+        "msg_f051f34e5bca4561",
+        "msg_b987df134b6b4e56",
+        "msg_69eae53921074fe9",
+        "msg_9caf4f0deb8c4c3e",
+        "msg_15b48e3248394ba0",
+        "msg_a5e186ee88524ed0",
+        "msg_0f68d3a24148442f",
+        "msg_8b396f4b652d451d",
+        "msg_7c655383a51f4a59",
+        "msg_55697ab807244688",
+        "msg_a6a5b2c1a9be4b99",
+        "msg_ca48a41795d54308",
+        "msg_698bdfb60369413a",
+        "msg_8cb50dcbd2bf49e8",
+        "msg_02f59c2682fe4291",
+        "msg_cde9bb176af44217",
+        "msg_6f03a0fbf3d143fb",
+        "msg_d217d260082b457f",
+        "msg_901741b951a34eba",
+        "msg_2a42a34005c14026",
+        "msg_3b223e24f47b405b",
+        "msg_d35a7c066f234410",
+        "msg_94a3f6790a4a418a",
+        "msg_3220cdeecf9542b0",
+        "msg_ebbefe9ed7b8417a"
+      ],
+      "inputTokens": 2262,
+      "outputTokens": 5439,
+      "cost": 0.0029457
+    },
+    "call_75c21228734946ac": {
+      "id": "call_75c21228734946ac",
+      "at": "2026-12-05T13:58:15.355Z",
+      "sourceLocale": "en",
+      "locale": "en",
+      "provider": "anthropic",
+      "model": "claude-haiku-5-5",
+      "ids": [
+        "msg_f355c3f7c00743bd",
+        "msg_4018e567cbe446b1",
+        "msg_e9fd23bd43754fb5",
+        "msg_d0854e07549f46bf",
+        "msg_a5e186ee88524ed0",
+        "msg_d35a7c066f234410"
+      ],
+      "inputTokens": 982,
+      "outputTokens": 1583,
+      "cost": 0.0008897
     }
   }
 }

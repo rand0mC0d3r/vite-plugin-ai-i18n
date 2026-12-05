@@ -19,7 +19,10 @@ export interface LocaleTranslationInput {
   previous: LocaleFile;
   /** Logs every message sent to the provider and every translation received, with timestamps. */
   debug?: boolean;
-  /** Logs each AI request that produced translations, with its model, tokens and estimated cost. */
+  /**
+   * Logs each AI request that produced translations, with its model, tokens and estimated cost. Also returns each
+   * request in `calls` so it can be recorded.
+   */
   costs?: boolean;
 }
 
@@ -35,6 +38,8 @@ export interface LocaleTranslation {
   failed: number;
   /** The provider's error message for the failed batches, if any. */
   failure?: string | undefined;
+  /** Usage of each AI request that returned translations this run. Empty unless `costs` is enabled. */
+  calls: UsageReport[];
 }
 
 /**
@@ -52,16 +57,16 @@ export async function translateLocale(input: LocaleTranslationInput): Promise<Lo
   let translated: Catalog = {};
   let failed = 0;
   let failure: string | undefined;
+  const calls: UsageReport[] = [];
   if (missing.length && provider) {
     if (debug === true) {
       for (const m of missing)
         debugLog(`sent ${sourceLocale} -> ${locale} ${m.id}: ${JSON.stringify(m.source)} (context: ${m.context})`);
     }
-    const usage = { reported: false };
     const onUsage =
       costs === true
         ? (report: UsageReport) => {
-            usage.reported = true;
+            calls.push(report);
             logUsage(sourceLocale, locale, report);
           }
         : undefined;
@@ -78,7 +83,7 @@ export async function translateLocale(input: LocaleTranslationInput): Promise<Lo
       failed = error.failed;
       failure = error.message;
     }
-    if (costs === true && !usage.reported) logUnreportedUsage(sourceLocale, locale, Object.keys(translated).length);
+    if (costs === true && calls.length === 0) logUnreportedUsage(sourceLocale, locale, Object.keys(translated).length);
     if (debug === true) {
       for (const m of missing) {
         const text = translated[m.id];
@@ -108,5 +113,5 @@ export async function translateLocale(input: LocaleTranslationInput): Promise<Lo
     sources[request.id] = request.source;
   }
   const untranslated = requests.filter((x) => !Object.hasOwn(messages, x.id)).length;
-  return { file: { messages, sources }, untranslated, requested: missing.length, failed, failure };
+  return { file: { messages, sources }, untranslated, requested: missing.length, failed, failure, calls };
 }

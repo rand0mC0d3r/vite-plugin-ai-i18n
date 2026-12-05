@@ -90,6 +90,7 @@ describe("runCli", () => {
     it("prints what it removed", async () => {
       const registry: Registry = {
         version: 1,
+        costs: {},
         entries: { keep: entry("keep", "active", OLD), gone: entry("gone", "orphaned", OLD) },
       };
       await writeFile(path.join(outDir, "registry.json"), JSON.stringify(registry));

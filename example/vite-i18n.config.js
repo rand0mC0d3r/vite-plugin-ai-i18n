@@ -7,7 +7,7 @@ export default ({ mode }) => {
   const env = loadEnv(mode, fileURLToPath(new URL(".", import.meta.url)), "");
 
   return {
-    locales: ["en", "de", "fr"],
+    locales: ["en", "de"],
     sourceLocale: "en",
     delivery: "runtime",
     failOnMissingProvider: true,

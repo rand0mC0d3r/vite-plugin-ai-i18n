@@ -52,6 +52,7 @@ describe("prune", () => {
   it("removes orphans past retention, keeps active and recent orphans, and strips stale locale keys", async () => {
     const registry: Registry = {
       version: 1,
+      costs: {},
       entries: {
         keep: entry("keep", "active", RECENT),
         recent: entry("recent", "orphaned", RECENT),
@@ -138,6 +139,7 @@ describe("prune", () => {
     await mkdir(custom, { recursive: true });
     const registry: Registry = {
       version: 1,
+      costs: {},
       entries: { gone: entry("gone", "orphaned", new Date(Date.now() - 5 * 60_000).toISOString()) },
     };
     await writeFile(path.join(custom, "registry.json"), JSON.stringify(registry));

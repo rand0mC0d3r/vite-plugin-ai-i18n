@@ -30,10 +30,30 @@ export type RegistryEntry = Pick<ExtractedMessage, "source" | "component" | "fin
   firstSeen: string;
   lastSeen: string;
 };
-/** The persisted `registry.json`: all known messages keyed by ID. `version` allows a future format change. */
+/** One AI request recorded in the registry when cost tracking is on. Stored under `costs`, keyed by its `call_` ID. */
+export interface CallCost {
+  id: string;
+  /** When the request completed, as an ISO timestamp. */
+  at: string;
+  sourceLocale: string;
+  locale: string;
+  provider: string;
+  model: string;
+  /** IDs of the messages sent in this request. */
+  ids: string[];
+  inputTokens?: number | undefined;
+  outputTokens?: number | undefined;
+  /** Estimated USD cost. Undefined when the model has no price or the server reported no token counts. */
+  cost?: number | undefined;
+}
+/**
+ * The persisted `registry.json`: all known messages keyed by ID, and every AI call made with cost tracking on, keyed by
+ * its ID. `version` allows a future format change.
+ */
 export interface Registry {
   version: 1;
   entries: Record<string, RegistryEntry>;
+  costs: Record<string, CallCost>;
 }
 /** Maps message IDs to text. */
 export type Catalog = Record<string, string>;

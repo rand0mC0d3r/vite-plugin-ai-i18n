@@ -112,7 +112,7 @@ describe("registry identity", () => {
 
   it("keeps IDs in order when offsets cross a digit boundary", () => {
     const initial = [message(9), message(100)];
-    const first = reconcile({ version: 1, entries: {} }, initial);
+    const first = reconcile({ version: 1, entries: {}, costs: {} }, initial);
     const originalIds = first.messages.map((m) => m.id);
     const shifted = [message(105), message(200)];
     const second = reconcile(first.registry, shifted);
@@ -121,13 +121,13 @@ describe("registry identity", () => {
   });
 
   it("reports ambiguity when the number of duplicates changes", () => {
-    const registry = reconcile({ version: 1, entries: {} }, [message(1), message(50)]).registry;
+    const registry = reconcile({ version: 1, entries: {}, costs: {} }, [message(1), message(50)]).registry;
     const result = reconcile(registry, [message(1)]);
     expect(result.ambiguous).toEqual(["Save"]);
   });
 
   it("revives an orphaned ID when the same message returns", () => {
-    const first = reconcile({ version: 1, entries: {} }, [
+    const first = reconcile({ version: 1, entries: {}, costs: {} }, [
       message(1, "Save", "fp-save"),
       message(50, "Cancel", "fp-cancel"),
     ]);
@@ -141,7 +141,7 @@ describe("registry identity", () => {
   });
 
   it("keeps a message's ID when its component is renamed and the component order changes", () => {
-    const first = reconcile({ version: 1, entries: {} }, [
+    const first = reconcile({ version: 1, entries: {}, costs: {} }, [
       message(1, "Save", "fp-save"),
       { ...message(50, "Save", "fp-save"), component: "Footer" },
     ]);
@@ -155,7 +155,7 @@ describe("registry identity", () => {
   });
 
   it("pairs by component when the duplicates are reordered", () => {
-    const first = reconcile({ version: 1, entries: {} }, [
+    const first = reconcile({ version: 1, entries: {}, costs: {} }, [
       { ...message(1), component: "A" },
       { ...message(50), component: "B" },
     ]);
@@ -178,7 +178,10 @@ describe("registry identity", () => {
 
   it("prunes only orphans that have been missing longer than the retention window", () => {
     const now = Date.parse("2026-11-09T00:00:00.000Z");
-    const registry = reconcile({ version: 1, entries: {} }, [message(1), message(20, "Cancel", "fp-cancel")]).registry;
+    const registry = reconcile({ version: 1, entries: {}, costs: {} }, [
+      message(1),
+      message(20, "Cancel", "fp-cancel"),
+    ]).registry;
     reconcile(registry, [message(1)]);
     const [cancel] = Object.values(registry.entries).filter((e) => e.source === "Cancel");
     expect(cancel.status).toBe("orphaned");
@@ -218,7 +221,7 @@ describe("corrupt file handling", () => {
     await writeFile(file, "{bad");
     const warn = vi.fn();
     const registry: Registry = await loadRegistry(file, warn);
-    expect(registry).toEqual({ version: 1, entries: {} });
+    expect(registry).toEqual({ version: 1, entries: {}, costs: {} });
     expect(warn).toHaveBeenCalled();
     expect((await readdir(dir)).some((f) => f.startsWith("registry.json.corrupt-"))).toBe(true);
   });
@@ -227,7 +230,7 @@ describe("corrupt file handling", () => {
     const file = path.join(dir, "registry.json");
     await writeFile(file, JSON.stringify({ version: 99, entries: {} }));
     const warn = vi.fn();
-    expect(await loadRegistry(file, warn)).toEqual({ version: 1, entries: {} });
+    expect(await loadRegistry(file, warn)).toEqual({ version: 1, entries: {}, costs: {} });
     expect(warn).toHaveBeenCalled();
   });
 
@@ -248,6 +251,33 @@ describe("corrupt file handling", () => {
     const registry = await loadRegistry(file, warn);
     expect(Object.keys(registry.entries)).toEqual(["msg_a"]);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining("msg_b"));
+  });
+
+  it("keeps valid cost records, drops invalid ones, and loads registries written before costs existed", async () => {
+    const file = path.join(dir, "registry.json");
+    const call = {
+      id: "call_a",
+      at: "2026-01-01T00:00:00.000Z",
+      sourceLocale: "en",
+      locale: "de",
+      provider: "openai",
+      model: "gpt-4o-mini",
+      ids: ["msg_a"],
+      inputTokens: 10,
+      outputTokens: 5,
+      cost: 0.00001,
+    };
+    await writeFile(
+      file,
+      JSON.stringify({ version: 1, entries: {}, costs: { call_a: call, call_b: { id: "call_b" } } }),
+    );
+    const warn = vi.fn();
+    const registry = await loadRegistry(file, warn);
+    expect(registry.costs).toEqual({ call_a: call });
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining("call_b"));
+
+    await writeFile(file, JSON.stringify({ version: 1, entries: {} }));
+    expect((await loadRegistry(file)).costs).toEqual({});
   });
 
   it("drops non-text values from a locale file", async () => {
