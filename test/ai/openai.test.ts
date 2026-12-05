@@ -105,6 +105,58 @@ describe("OpenAICompatibleProvider", () => {
     ]);
   });
 
+  it("reports the OpenAI provider and token counts to onUsage", async () => {
+    const onUsage = vi.fn();
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          choices: [
+            { message: { role: "assistant", content: JSON.stringify({ a: "Speichern" }) }, finish_reason: "stop" },
+          ],
+          usage: { prompt_tokens: 80, completion_tokens: 20 },
+        }),
+        { status: 200 },
+      ),
+    );
+    await provider({ baseURL: "https://api.openai.com/v1" }).translate({ ...input([request("a")]), onUsage });
+
+    expect(onUsage).toHaveBeenCalledWith({
+      provider: "openai",
+      model: "gpt-test",
+      ids: ["a"],
+      inputTokens: 80,
+      outputTokens: 20,
+    });
+  });
+
+  it("reports a custom endpoint as openai-compatible", async () => {
+    const onUsage = vi.fn();
+    fetchMock.mockResolvedValue(chatResponse(JSON.stringify({ a: "Speichern" })));
+    await provider({ baseURL: "http://localhost:11434/v1" }).translate({ ...input([request("a")]), onUsage });
+
+    expect(onUsage.mock.calls[0][0]).toMatchObject({ provider: "openai-compatible", model: "gpt-test" });
+  });
+
+  it("treats a null usage block as unreported token counts", async () => {
+    const onUsage = vi.fn();
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          choices: [
+            { message: { role: "assistant", content: JSON.stringify({ a: "Speichern" }) }, finish_reason: "stop" },
+          ],
+          usage: null,
+        }),
+        { status: 200 },
+      ),
+    );
+    await provider().translate({ ...input([request("a")]), onUsage });
+
+    const report = onUsage.mock.calls[0][0] as { inputTokens?: number; outputTokens?: number };
+    expect(report.inputTokens).toBeUndefined();
+    expect(report.outputTokens).toBeUndefined();
+  });
+
   it("uses a custom baseURL", async () => {
     fetchMock.mockResolvedValue(chatResponse(JSON.stringify({ a: "x" })));
     await provider({ baseURL: "https://x.example/v1" }).translate(input([request("a")]));

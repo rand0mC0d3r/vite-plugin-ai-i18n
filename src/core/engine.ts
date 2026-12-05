@@ -31,6 +31,8 @@ export interface CatalogBuildInput {
   provider?: TranslationProvider | undefined;
   /** Logs every message sent to and received from the provider. */
   debug: boolean;
+  /** Logs each AI request that produced translations, with its model, tokens and estimated cost. */
+  costs: boolean;
 }
 
 /** Result of {@link buildCatalogs}. Nothing has been written to disk yet; the caller persists it. */
@@ -88,6 +90,7 @@ export async function buildCatalogs(input: CatalogBuildInput): Promise<CatalogBu
       requests: locale === input.sourceLocale ? requests.filter((m) => m.hint !== undefined) : requests,
       previous: input.previous.get(locale) ?? emptyLocaleFile(),
       debug: input.debug,
+      costs: input.costs,
     }),
   );
 

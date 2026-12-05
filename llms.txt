@@ -108,6 +108,7 @@ const items = [{ label: t("Shared with your team") }, { label: "Private" }]; // 
 | `orphanRetentionMinutes` | `43200` (30 days)                       | How long removed messages are kept. `0` deletes on next build; `Infinity` keeps forever.                |
 | `localeConcurrency`      | `2`                                     | Locales translated at once.                                                                             |
 | `debug`                  | `false`                                 | Logs each message sent to and received from the provider, prefixed `[vite-plugin-ai-auto-i18n debug]`.                  |
+| `costs`                  | `false`                                 | Logs each AI request that produced translations: time, message IDs, provider and model, tokens and estimated USD cost, prefixed `[vite-plugin-ai-auto-i18n costs]`. |
 
 ## Providers
 

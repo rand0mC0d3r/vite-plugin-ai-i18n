@@ -35,6 +35,14 @@ export class GeminiProvider extends BatchedProvider<GeminiOptions> {
       geminiResponseSchema,
       (envelope) => (envelope.candidates[0]?.content?.parts ?? []).map((part) => part.text ?? "").join(""),
       input,
+      {
+        provider: "gemini",
+        model: this.options.model,
+        tokens: (envelope) => ({
+          inputTokens: envelope.usageMetadata?.promptTokenCount ?? undefined,
+          outputTokens: envelope.usageMetadata?.candidatesTokenCount ?? undefined,
+        }),
+      },
     );
   }
 }

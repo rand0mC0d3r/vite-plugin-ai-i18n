@@ -39,6 +39,14 @@ export class OpenAICompatibleProvider extends BatchedProvider<OpenAICompatibleOp
       chatCompletionSchema,
       (envelope) => envelope.choices[0].message.content ?? undefined,
       input,
+      {
+        provider: baseURL === OPENAI_BASE_URL ? "openai" : "openai-compatible",
+        model,
+        tokens: (envelope) => ({
+          inputTokens: envelope.usage?.prompt_tokens ?? undefined,
+          outputTokens: envelope.usage?.completion_tokens ?? undefined,
+        }),
+      },
     );
   }
 }

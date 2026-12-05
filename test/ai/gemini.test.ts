@@ -47,6 +47,30 @@ describe("GeminiProvider", () => {
     expect(body.generationConfig).toEqual({ responseMimeType: "application/json", maxOutputTokens: 1000 });
   });
 
+  it("reports the Gemini provider and token counts to onUsage", async () => {
+    const onUsage = vi.fn();
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          candidates: [
+            { content: { role: "model", parts: [{ text: JSON.stringify({ a: "Speichern" }) }] }, finishReason: "STOP" },
+          ],
+          usageMetadata: { promptTokenCount: 200, candidatesTokenCount: 40 },
+        }),
+        { status: 200 },
+      ),
+    );
+    await provider().translate({ ...input([request("a")]), onUsage });
+
+    expect(onUsage).toHaveBeenCalledWith({
+      provider: "gemini",
+      model: "gemini-test",
+      ids: ["a"],
+      inputTokens: 200,
+      outputTokens: 40,
+    });
+  });
+
   it("uses a custom baseURL", async () => {
     fetchMock.mockResolvedValue(generateResponse(JSON.stringify({ a: "x" })));
     await provider({ baseURL: "https://proxy.example/v1beta" }).translate(input([request("a")]));

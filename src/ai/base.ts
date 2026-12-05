@@ -1,8 +1,15 @@
 import { Semaphore } from "../core/concurrency.js";
 import { PartialTranslationError } from "../errors.js";
 import { translationMapSchema } from "../schemas.js";
-import type { Catalog, TranslateInput, TranslationProvider, TranslationRequest } from "../types.js";
+import type { Catalog, TranslateInput, TranslationProvider, TranslationRequest, UsageReport } from "../types.js";
 import { safeParse, type Schema } from "../validator.js";
+
+/** How a provider describes its reply for cost logging: its name, the model, and the token counts in the envelope. */
+export interface UsageSource<E> {
+  provider: UsageReport["provider"];
+  model: string;
+  tokens: (envelope: E) => Pick<UsageReport, "inputTokens" | "outputTokens">;
+}
 
 /** Upper bound on how long a `Retry-After` header can delay a retry. */
 const MAX_RETRY_AFTER_MS = 60_000;
@@ -171,7 +178,8 @@ export abstract class BatchedProvider<O extends BatchedProviderOptions> implemen
 
   /**
    * Posts one batch and reads its translations from the reply. `parse` validates the provider's response envelope and
-   * `text` extracts the model's text from it. An invalid envelope is treated as an empty reply.
+   * `text` extracts the model's text from it. An invalid envelope is treated as an empty reply. `usage` describes the
+   * reply for `input.onUsage`, which is called only once the translations have been read.
    */
   protected async complete<E>(
     url: string,
@@ -180,9 +188,17 @@ export abstract class BatchedProvider<O extends BatchedProviderOptions> implemen
     schema: Schema<E>,
     text: (envelope: E) => string | undefined,
     input: TranslateInput,
+    usage: UsageSource<E>,
   ): Promise<Catalog> {
     const envelope = safeParse(schema, await this.post(url, headers, body));
-    return this.toCatalog(envelope.ok ? text(envelope.value) : undefined, input.messages);
+    const catalog = this.toCatalog(envelope.ok ? text(envelope.value) : undefined, input.messages);
+    input.onUsage?.({
+      provider: usage.provider,
+      model: usage.model,
+      ids: input.messages.map((m) => m.id),
+      ...(envelope.ok ? usage.tokens(envelope.value) : {}),
+    });
+    return catalog;
   }
 
   /**

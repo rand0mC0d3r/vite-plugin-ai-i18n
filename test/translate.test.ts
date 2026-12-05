@@ -15,6 +15,57 @@ const provider = (result: Record<string, string>): { translate: Mock<Translate> 
 
 const base = { sourceLocale: "en", locale: "de" };
 
+describe("translateLocale costs", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("logs the usage a provider reports, once per request, when costs is on", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const p = {
+      translate: vi.fn<Translate>((input) => {
+        input.onUsage?.({
+          provider: "openai",
+          model: "gpt-4.1-mini",
+          ids: ["a"],
+          inputTokens: 10,
+          outputTokens: 5,
+        });
+        return Promise.resolve({ a: "Speichern" });
+      }),
+    };
+
+    await translateLocale({ ...base, provider: p, requests: [text("a")], previous: emptyLocaleFile(), costs: true });
+
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(String(log.mock.calls[0][0])).toContain("en -> de 1 messages (a) via openai gpt-4.1-mini");
+  });
+
+  it("logs unknown cost when a provider that reports no usage translates messages, if costs is on", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const p = provider({ a: "Speichern", b: "Abbrechen" });
+
+    await translateLocale({
+      ...base,
+      provider: p,
+      requests: [text("a"), text("b", "Cancel")],
+      previous: emptyLocaleFile(),
+      costs: true,
+    });
+
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(String(log.mock.calls[0][0])).toContain("en -> de 2 messages translated, provider reported no usage");
+  });
+
+  it("neither logs nor passes onUsage when costs is off", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    const p = provider({ a: "Speichern" });
+
+    await translateLocale({ ...base, provider: p, requests: [text("a")], previous: emptyLocaleFile(), costs: false });
+
+    expect(log).not.toHaveBeenCalled();
+    expect(p.translate.mock.calls[0][0]).not.toHaveProperty("onUsage");
+  });
+});
+
 describe("translateLocale", () => {
   afterEach(() => vi.restoreAllMocks());
 

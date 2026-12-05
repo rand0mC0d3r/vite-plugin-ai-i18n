@@ -24,6 +24,7 @@ const baseInput = {
   localeConcurrency: 2,
   previous: new Map(),
   debug: false,
+  costs: false,
 };
 
 describe("buildCatalogs", () => {

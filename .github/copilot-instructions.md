@@ -13,6 +13,10 @@ Always run `bun run check` before finishing any change, and keep it at 0 errors 
 
 Before changing caches, the registry, extraction, the transform hook or the benchmark setup, read [docs/performance-diary.md](/home/bogdan/git/vite-plugin-ai-i18n/docs/performance-diary.md). It records what worked, what regressed (for example, `Intl.Collator` in registry sorts), and the measurement pitfalls. Add a dated entry there when you learn something new.
 
+## Development diary
+
+Keep lessons from feature work in [docs/diary.md](/home/bogdan/git/vite-plugin-ai-i18n/docs/diary.md). Read it before adding options, changing types, or touching lint-sensitive code, and add a dated entry when you learn something new. Use this file instead of the memory store for these notes, because the memory service is not available for this repository.
+
 ## Test coverage
 
 Keep statements, branches, functions and lines coverage of `src/**` at or above 95%, and keep it up to date.

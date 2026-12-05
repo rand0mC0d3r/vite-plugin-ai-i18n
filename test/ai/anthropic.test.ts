@@ -47,6 +47,39 @@ describe("AnthropicProvider", () => {
     expect(JSON.parse(body.messages[0].content)).toEqual([{ id: "a", text: "Save", context: "" }]);
   });
 
+  it("reports the provider, model, token counts and batch IDs to onUsage", async () => {
+    const onUsage = vi.fn();
+    fetchMock.mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          content: [{ type: "text", text: JSON.stringify({ a: "Speichern" }) }],
+          stop_reason: "end_turn",
+          usage: { input_tokens: 120, output_tokens: 30 },
+        }),
+        { status: 200 },
+      ),
+    );
+    await provider().translate({ ...input([request("a")]), onUsage });
+
+    expect(onUsage).toHaveBeenCalledWith({
+      provider: "anthropic",
+      model: "claude-test",
+      ids: ["a"],
+      inputTokens: 120,
+      outputTokens: 30,
+    });
+  });
+
+  it("reports missing token counts as undefined when the response has no usage", async () => {
+    const onUsage = vi.fn();
+    fetchMock.mockResolvedValue(messageResponse(JSON.stringify({ a: "Speichern" })));
+    await provider().translate({ ...input([request("a")]), onUsage });
+
+    const report = onUsage.mock.calls[0][0] as { inputTokens?: number; outputTokens?: number };
+    expect(report.inputTokens).toBeUndefined();
+    expect(report.outputTokens).toBeUndefined();
+  });
+
   it("uses a custom baseURL", async () => {
     fetchMock.mockResolvedValue(messageResponse(JSON.stringify({ a: "x" })));
     await provider({ baseURL: "https://proxy.example/v1" }).translate(input([request("a")]));

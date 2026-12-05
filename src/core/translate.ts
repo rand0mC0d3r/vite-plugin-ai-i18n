@@ -1,8 +1,9 @@
+import { logUnreportedUsage, logUsage } from "../costs.js";
 import { debugLog } from "../debug.js";
 import { isPartialTranslationError } from "../errors.js";
 import { keepsArguments } from "../icu.js";
 import { type LocaleFile, pruneLocaleFile } from "../io/store.js";
-import type { Catalog, TranslationProvider, TranslationRequest } from "../types.js";
+import type { Catalog, TranslationProvider, TranslationRequest, UsageReport } from "../types.js";
 
 /** Inputs for {@link translateLocale}, which brings a single target locale up to date. */
 export interface LocaleTranslationInput {
@@ -18,6 +19,8 @@ export interface LocaleTranslationInput {
   previous: LocaleFile;
   /** Logs every message sent to the provider and every translation received, with timestamps. */
   debug?: boolean;
+  /** Logs each AI request that produced translations, with its model, tokens and estimated cost. */
+  costs?: boolean;
 }
 
 /** Result of {@link translateLocale}: the updated locale file plus counts for reporting. */
@@ -41,7 +44,7 @@ export interface LocaleTranslation {
  * the translations that did succeed.
  */
 export async function translateLocale(input: LocaleTranslationInput): Promise<LocaleTranslation> {
-  const { provider, sourceLocale, locale, requests, previous, debug } = input;
+  const { provider, sourceLocale, locale, requests, previous, debug, costs } = input;
   const active = new Set(requests.map((x) => x.id));
   const { messages: previousMessages, sources: previousSources } = pruneLocaleFile(previous, active).file;
 
@@ -54,14 +57,28 @@ export async function translateLocale(input: LocaleTranslationInput): Promise<Lo
       for (const m of missing)
         debugLog(`sent ${sourceLocale} -> ${locale} ${m.id}: ${JSON.stringify(m.source)} (context: ${m.context})`);
     }
+    const usage = { reported: false };
+    const onUsage =
+      costs === true
+        ? (report: UsageReport) => {
+            usage.reported = true;
+            logUsage(sourceLocale, locale, report);
+          }
+        : undefined;
     try {
-      translated = await provider.translate({ sourceLocale, targetLocale: locale, messages: missing });
+      translated = await provider.translate({
+        sourceLocale,
+        targetLocale: locale,
+        messages: missing,
+        ...(onUsage === undefined ? {} : { onUsage }),
+      });
     } catch (error) {
       if (!isPartialTranslationError(error)) throw error;
       translated = error.partial;
       failed = error.failed;
       failure = error.message;
     }
+    if (costs === true && !usage.reported) logUnreportedUsage(sourceLocale, locale, Object.keys(translated).length);
     if (debug === true) {
       for (const m of missing) {
         const text = translated[m.id];

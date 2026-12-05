@@ -36,6 +36,14 @@ export class AnthropicProvider extends BatchedProvider<AnthropicOptions> {
           .map((block) => block.text ?? "")
           .join(""),
       input,
+      {
+        provider: "anthropic",
+        model: this.options.model,
+        tokens: (envelope) => ({
+          inputTokens: envelope.usage?.input_tokens ?? undefined,
+          outputTokens: envelope.usage?.output_tokens ?? undefined,
+        }),
+      },
     );
   }
 }

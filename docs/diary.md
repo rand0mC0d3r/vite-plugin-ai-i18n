@@ -1,0 +1,25 @@
+# Development diary
+
+Lessons from feature work on the plugin: what to remember, which checks caught real problems, and what still needs attention. For performance work, see [performance-diary.md](/home/bogdan/git/vite-plugin-ai-i18n/docs/performance-diary.md).
+
+Keep this diary updated as you work. Add a dated entry for each new lesson, and do not store these notes in the memory service, which is unavailable for this repository.
+
+## 2026-12-05: `costs` option for logging translation usage
+
+Added `costs: boolean` (default `false`). When `true`, each AI request that produced translations logs one line with the time, locale pair, message IDs, provider and model, input and output tokens, and estimated USD cost. The feature is in [costs.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/costs.ts), with usage reported through the optional `onUsage` callback in [translate.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/core/translate.ts).
+
+**What to remember**
+
+- A new option has to be added in four places: `optionsSchema` in [schemas.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/schemas.ts), the `AutoI18nOptions` type in [options.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/options.ts), the README options table, and the `llms.txt` options table. The schema rejects unknown keys, so a type-only addition fails validation at startup.
+- The project uses `exactOptionalPropertyTypes`. Pass optional callbacks with a conditional spread (`...(onUsage === undefined ? {} : { onUsage })`) rather than assigning `undefined`.
+- Lint flags a `let` that a closure sets. TypeScript narrows it to the initial literal, so a later `!reported` check looks always true. Use a mutable object such as `usage = { reported: false }` instead.
+- With a literal price table, lint flags `?.` and `=== undefined` as unnecessary. Type the table as `Partial<Record<...>>` so missing models are allowed.
+- Lint warnings in test files came from an `any`-typed spy. Create the spy inside each test.
+- `bun fmt` widens a whole markdown table when one new cell is longer than the others. Keep new rows short, or the diff covers the entire table.
+
+**What still needs attention**
+
+- Prices in the built-in table come from the Anthropic and OpenAI pricing pages as checked on this date. Check them again before relying on the figures. Gemini has no price, so its cost is reported as unknown.
+- A billed request that fails to parse is not logged, because `onUsage` runs only after a successful parse. Retries are not logged separately.
+- Gemini's `candidatesTokenCount` may exclude thinking tokens. This has not been verified.
+- `test/engine.test.ts` "returns ambiguous sources and pruned orphans from the registry reconciliation" failed once in a parallel coverage run and passed on every later run. Its `orphanRetentionMinutes: 0` pruning depends on timing. The root cause is unknown, and the test was not changed. Fake timers would make it deterministic if it fails again.

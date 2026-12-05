@@ -48,11 +48,24 @@ export interface TranslationRequest {
   /** Optional author hint: special count wording for an auto-plural message, or free-form context otherwise. */
   hint?: string | undefined;
 }
+/** What one completed AI request used, reported to `onUsage` when cost logging is enabled. */
+export interface UsageReport {
+  /** Provider family: `anthropic`, `gemini`, `openai` (api.openai.com) or `openai-compatible` for any other endpoint. */
+  provider: string;
+  model: string;
+  /** IDs of the messages sent in this request. */
+  ids: string[];
+  /** Undefined when the server did not report token counts. */
+  inputTokens?: number | undefined;
+  outputTokens?: number | undefined;
+}
 /** One translation call: the locale pair and the messages to translate between them. */
 export interface TranslateInput {
   sourceLocale: string;
   targetLocale: string;
   messages: TranslationRequest[];
+  /** Called once per AI request that returned translations. Providers that do not report usage never call it. */
+  onUsage?: (report: UsageReport) => void;
 }
 /**
  * Translates a batch of messages into one target locale. Return a catalogue with a key for each message that was

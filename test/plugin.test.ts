@@ -365,6 +365,26 @@ describe("autoI18n plugin", () => {
     expect(Object.values(registry.entries).map((e) => e.source)).toEqual(["Keep"]);
   });
 
+  it("logs translation costs through the plugin when costs is enabled", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    await writeFile(srcFile(), SOURCE);
+    await start({ locales: ["en", "de"], provider: fakeProvider(), costs: true }).buildStart.call(context());
+
+    expect(
+      log.mock.calls
+        .map((call) => String(call[0]))
+        .some((line) => line.includes("costs]") && line.includes("provider reported no usage")),
+    ).toBe(true);
+  });
+
+  it("does not log translation costs by default", async () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => undefined);
+    await writeFile(srcFile(), SOURCE);
+    await start({ locales: ["en", "de"], provider: fakeProvider() }).buildStart.call(context());
+
+    expect(log.mock.calls.map((call) => String(call[0])).some((line) => line.includes("costs]"))).toBe(false);
+  });
+
   it("deletes the legacy <locale>.sources.json sidecar files", async () => {
     await writeFile(srcFile(), SOURCE);
     await mkdir(path.join(root, ".vite-plugin-ai-auto-i18n/locales"), { recursive: true });

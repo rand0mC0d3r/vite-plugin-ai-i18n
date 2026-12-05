@@ -55,6 +55,7 @@ export class Syncer {
   private readonly provider: ReturnType<typeof resolveProvider>;
   private readonly directory: string;
   private readonly debug: boolean;
+  private readonly costs: boolean;
   private readonly orphanRetentionMinutes: number;
   private readonly include: string[];
   private readonly exclude: string[];
@@ -68,6 +69,7 @@ export class Syncer {
     this.directory = options.directory ?? ".vite-plugin-ai-auto-i18n";
     this.delivery = options.delivery ?? "build";
     this.debug = options.debug ?? false;
+    this.costs = options.costs ?? false;
     this.orphanRetentionMinutes = options.orphanRetentionMinutes ?? DEFAULT_ORPHAN_RETENTION_MINUTES;
     this.include = options.include ?? DEFAULT_INCLUDE;
     this.exclude = options.exclude ?? DEFAULT_EXCLUDE;
@@ -219,6 +221,7 @@ export class Syncer {
       previous,
       provider: this.provider,
       debug: this.debug,
+      costs: this.costs,
     });
 
     if (this.debug)

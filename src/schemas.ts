@@ -17,20 +17,28 @@ import {
 /** A key that may be absent or explicitly `undefined`, as in options set from unset environment variables. */
 const optionalUndefined = <T>(schema: Schema<T>) => optional(union(schema, literal(undefined)));
 
+/** A token count that may be absent or null, as some servers send for usage they do not measure. */
+const tokenCount = optional(union(number, literal(null)));
+
 /** Shape of an OpenAI-compatible chat completion response. It must contain at least one choice. */
 export const chatCompletionSchema = object({
   choices: array(object({ message: object({ content: optional(union(string, literal(null))) }) }), { nonEmpty: true }),
+  usage: optional(union(object({ prompt_tokens: tokenCount, completion_tokens: tokenCount }), literal(null))),
 });
 
 /** Shape of an Anthropic Messages API response. Only text blocks carry translations. */
 export const anthropicMessageSchema = object({
   content: array(object({ type: string, text: optional(string) })),
+  usage: optional(union(object({ input_tokens: tokenCount, output_tokens: tokenCount }), literal(null))),
 });
 
 /** Shape of a Gemini `generateContent` response. Each candidate's text parts hold the reply. */
 export const geminiResponseSchema = object({
   candidates: array(
     object({ content: optional(object({ parts: optional(array(object({ text: optional(string) }))) })) }),
+  ),
+  usageMetadata: optional(
+    union(object({ promptTokenCount: tokenCount, candidatesTokenCount: tokenCount }), literal(null)),
   ),
 });
 
@@ -91,6 +99,7 @@ export const optionsSchema = object(
     ),
     localeConcurrency: optionalUndefined(narrow(number, (value) => value >= 1, "a number >= 1")),
     debug: optionalUndefined(boolean),
+    costs: optionalUndefined(boolean),
   },
   "reject",
 );

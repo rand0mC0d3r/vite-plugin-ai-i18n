@@ -45,6 +45,12 @@ export interface AutoI18nOptions {
   localeConcurrency?: number;
   /** Log each message sent to the translation provider and each translation received, with timestamps. Default false. */
   debug?: boolean;
+  /**
+   * Log each AI request that produced translations: when it ran, the message IDs, the model and provider used, token
+   * counts and the estimated cost in USD. Costs are estimated from a built-in price table, so models without a price
+   * show "cost unknown". Default false.
+   */
+  costs?: boolean;
 }
 
 /** Throws a single error listing every invalid option, so a misconfigured plugin fails at startup. */
