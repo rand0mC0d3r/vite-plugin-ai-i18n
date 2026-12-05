@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite build && vite preview --port 4173 --strictPort",
     "preview:DE": "AUTOI18N_LOCALE=de vite build && vite preview --port 4173 --strictPort",
-    "tool": "vite-i18n",
+    "tool": "cd .. && npm run build && cd example && npm install && vite-i18n",
     "prune": "vite-i18n prune --directory .vite-plugin-ai-auto-i18n --retention-minutes 0",
     "browse": "vite-i18n browse --directory .vite-plugin-ai-auto-i18n",
     "typecheck": "tsc --noEmit"
