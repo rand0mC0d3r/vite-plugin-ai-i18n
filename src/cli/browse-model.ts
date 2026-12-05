@@ -34,12 +34,38 @@ export interface ComparisonRow {
   right: string | undefined;
 }
 
-/** The screen being shown: the language list, or two languages side by side with the cursor on one row. */
+/**
+ * The screen being shown: the language list, the same list asking to confirm a prune, or two languages side by side
+ * with the cursor on one row.
+ */
 export type BrowseState =
   | { view: "languages"; selected: number }
+  | { view: "prune"; selected: number }
   | { view: "compare"; left: number; right: number; row: number; preview: boolean };
 
 type CompareState = Extract<BrowseState, { view: "compare" }>;
+
+/** What `prune` would remove, counted by {@link PrunePlan}-style totals. */
+export interface PruneSummary {
+  orphanedEntries: number;
+  staleKeys: number;
+  unconfiguredFiles: number;
+}
+
+/** The start-up evaluation of `prune`, shown above the language list. */
+export type PruneNotice = { status: "ready"; summary: PruneSummary } | { status: "unavailable"; message: string };
+
+/** Turns a failed evaluation into a notice that the list can still show. */
+export function unavailableNotice(error: unknown): PruneNotice {
+  return { status: "unavailable", message: error instanceof Error ? error.message : String(error) };
+}
+
+/** `true` when `prune` would remove something, so the browser can offer it. */
+export function hasPruneWork(notice: PruneNotice | undefined): boolean {
+  if (notice?.status !== "ready") return false;
+  const { orphanedEntries, staleKeys, unconfiguredFiles } = notice.summary;
+  return orphanedEntries + staleKeys + unconfiguredFiles > 0;
+}
 
 /** A keypress from `node:readline`'s `keypress` event. Only the fields the browser reads are declared. */
 export interface BrowseKey {
@@ -55,8 +81,8 @@ export interface ScreenSize {
 
 /** Rows moved by PageUp and PageDown. */
 const PAGE_SIZE = 10;
-/** Lines drawn around the language list: a header, two blank lines and the key hints. */
-const LANGUAGE_CHROME = 4;
+/** Lines drawn around the language list: a header, the prune notice, two blank lines and the key hints. */
+const LANGUAGE_CHROME = 5;
 /** Lines drawn around the comparison rows: column headings, two rules, the source line and the key hints. */
 const COMPARE_CHROME = 5;
 /** Width of the cursor marker that starts each row. */
@@ -208,23 +234,31 @@ export function formatLanguageList(languages: Language[], sourceLocale: string, 
 
 /**
  * Applies one keypress and returns the next screen, or `null` when the user quits. In the language list, Enter opens
- * the comparison with the source language on the right, or the next language when the selected one is the source. In
- * the comparison, ←/→ change the left language, Tab and Shift+Tab change the right one, p shows or hides the details
- * pane, and Escape or Backspace go back to the list.
+ * the comparison with the source language on the right, or the next language when the selected one is the source, and x
+ * asks to prune when `canPrune` is set. The prune question is answered by the browser itself: y runs the prune, and any
+ * other key cancels. In the comparison, ←/→ change the left language, Tab and Shift+Tab change the right one, p shows
+ * or hides the details pane, and Escape or Backspace go back to the list.
  */
 export function reduceKey(
   state: BrowseState,
   key: BrowseKey,
   languages: Language[],
   sourceLocale: string,
+  canPrune = false,
 ): BrowseState | null {
   if (key.name === "q" || (key.ctrl === true && key.name === "c")) return null;
-  return state.view === "languages"
-    ? reduceLanguages(state.selected, key, languages, sourceLocale)
-    : reduceComparison(state, key, languages);
+  if (state.view === "compare") return reduceComparison(state, key, languages);
+  if (state.view === "prune") return { view: "languages", selected: state.selected };
+  return reduceLanguages(state.selected, key, languages, sourceLocale, canPrune);
 }
 
-function reduceLanguages(selected: number, key: BrowseKey, languages: Language[], sourceLocale: string): BrowseState {
+function reduceLanguages(
+  selected: number,
+  key: BrowseKey,
+  languages: Language[],
+  sourceLocale: string,
+  canPrune: boolean,
+): BrowseState {
   const last = languages.length - 1;
   switch (key.name) {
     case "up":
@@ -235,7 +269,9 @@ function reduceLanguages(selected: number, key: BrowseKey, languages: Language[]
       return { view: "languages", selected: clamp(selected + 1, 0, last) };
     case "return":
     case "enter":
-      return openComparison(selected, languages, sourceLocale);
+      return last < 0 ? { view: "languages", selected } : openComparison(selected, languages, sourceLocale);
+    case "x":
+      return canPrune ? { view: "prune", selected } : { view: "languages", selected };
     default:
       return { view: "languages", selected };
   }
@@ -294,7 +330,8 @@ function reduceComparison(state: CompareState, key: BrowseKey, languages: Langua
 
 /**
  * Draws the current screen as text that fits `size`, coloured with `paint`. Lines are separated by newlines and the
- * last line has none. The comparison's details pane is read through `inspector`.
+ * last line has none. The comparison's details pane is read through `inspector`, and the language list shows `notice`
+ * above its rows.
  */
 export function renderScreen(
   state: BrowseState,
@@ -303,24 +340,53 @@ export function renderScreen(
   size: ScreenSize,
   paint: Paint = plainPaint,
   inspector: Inspector = NO_INSPECTOR,
+  notice?: PruneNotice,
 ): string {
-  return state.view === "languages"
-    ? renderLanguages(state.selected, languages, sourceLocale, size, paint)
-    : renderComparison(state, languages, size, paint, inspector);
+  if (state.view === "compare") return renderComparison(state, languages, size, paint, inspector);
+  return renderLanguages(state, languages, sourceLocale, size, paint, notice);
+}
+
+/** The prune notice's line: what `prune` would remove, or why it could not be worked out. */
+function pruneLine(notice: PruneNotice | undefined): Segment[] {
+  const label: Segment = { role: "title", text: "Prune:" };
+  if (notice === undefined) return [];
+  if (notice.status === "unavailable") return [label, { role: "missing", text: ` unavailable (${notice.message})` }];
+  if (!hasPruneWork(notice)) return [label, { text: " nothing to remove." }];
+  const { orphanedEntries, staleKeys, unconfiguredFiles } = notice.summary;
+  const parts = [
+    orphanedEntries > 0 && `${orphanedEntries} orphaned ${orphanedEntries === 1 ? "entry" : "entries"}`,
+    staleKeys > 0 && `${staleKeys} stale ${staleKeys === 1 ? "key" : "keys"}`,
+    unconfiguredFiles > 0 && `${unconfiguredFiles} unconfigured locale ${unconfiguredFiles === 1 ? "file" : "files"}`,
+  ].filter((part): part is string => typeof part === "string");
+  return [label, { text: ` ${parts.join(", ")}.` }];
 }
 
 function renderLanguages(
-  selected: number,
+  state: Extract<BrowseState, { view: "languages" | "prune" }>,
   languages: Language[],
   sourceLocale: string,
   size: ScreenSize,
   paint: Paint,
+  notice: PruneNotice | undefined,
 ): string {
+  const { selected } = state;
   const lines = languageSegments(languages, sourceLocale);
   const { start, end } = windowAround(selected, lines.length, size.height - LANGUAGE_CHROME);
   const body = lines
     .slice(start, end)
     .map((segments, offset) => listRow(start + offset === selected, fit(segments, size.width - 2), paint));
+  const footer =
+    state.view === "prune"
+      ? hints([
+          ["y", " prune now"],
+          ["any other key", " cancel"],
+        ])
+      : hints([
+          ["↑/↓", " move"],
+          ["Enter", " compare"],
+          ["x", " prune"],
+          ["q", " quit"],
+        ]);
   return [
     screenLine(
       [
@@ -331,18 +397,11 @@ function renderLanguages(
       size.width,
       paint,
     ),
+    screenLine(pruneLine(notice), size.width, paint),
     "",
     ...body,
     "",
-    screenLine(
-      hints([
-        ["↑/↓", " move"],
-        ["Enter", " compare"],
-        ["q", " quit"],
-      ]),
-      size.width,
-      paint,
-    ),
+    screenLine(footer, size.width, paint),
   ].join("\n");
 }
 

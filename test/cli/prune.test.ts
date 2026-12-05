@@ -5,7 +5,7 @@ import path from "node:path";
 
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { prune } from "../../src/cli/prune.js";
+import { planPrune, prune } from "../../src/cli/prune.js";
 import type { Registry, RegistryEntry } from "../../src/types.js";
 
 const OLD = "2020-01-01T00:00:00.000Z";
@@ -83,6 +83,40 @@ describe("prune", () => {
     expect(locale.messages).toEqual({ keep: "A" });
     expect(locale.sources).toEqual({ keep: "A-src" });
     expect(await readFile(path.join(outDir, "locales", "notes.txt"), "utf8")).toBe("ignored");
+  });
+
+  it("plans the same removals as prune without writing any file", async () => {
+    const registryBefore = JSON.stringify({
+      version: 1,
+      entries: { keep: entry("keep", "active", RECENT), gone: entry("gone", "orphaned", OLD) },
+    });
+    const localeBefore = JSON.stringify({ messages: { keep: "A", gone: "C" }, sources: {} });
+    await writeFile(path.join(outDir, "registry.json"), registryBefore);
+    await writeFile(path.join(outDir, "locales", "de.json"), localeBefore);
+    await writeFile(path.join(outDir, "locales", "ro.json"), JSON.stringify({ messages: {}, sources: {} }));
+
+    const plan = await planPrune({ root });
+
+    expect(plan.removedEntries.map((removed) => removed.id)).toEqual(["gone"]);
+    expect(plan.registry?.entries).not.toHaveProperty("gone");
+    expect(plan.unconfiguredFiles).toEqual([path.join(outDir, "locales", "ro.json")]);
+    expect(plan.catalogs.map(({ file, removed, pruned }) => ({ file, removed, messages: pruned.messages }))).toEqual([
+      { file: path.join(outDir, "locales", "de.json"), removed: ["gone"], messages: { keep: "A" } },
+    ]);
+    expect(await readFile(path.join(outDir, "registry.json"), "utf8")).toBe(registryBefore);
+    expect(await readFile(path.join(outDir, "locales", "de.json"), "utf8")).toBe(localeBefore);
+    expect(existsSync(path.join(outDir, "locales", "ro.json"))).toBe(true);
+  });
+
+  it("plans nothing when there is no registry", async () => {
+    const plan = await planPrune({ root });
+    expect(plan).toEqual({
+      registryFile: path.join(outDir, "registry.json"),
+      registry: undefined,
+      removedEntries: [],
+      unconfiguredFiles: [],
+      catalogs: [],
+    });
   });
 
   it("leaves the registry and locale files alone when nothing is past retention", async () => {

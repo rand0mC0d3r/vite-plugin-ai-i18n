@@ -996,7 +996,9 @@ bun run browse -- --directory .vite-plugin-ai-auto-i18n --list   # print languag
 | `--source-locale` | `en`                        | Language shown on the right when a comparison opens, and marked source. |
 | `--list`          | off                         | Prints each language with its translated count and exits.               |
 
-Keys in the language list: ↑/↓ move, Enter compares the selected language with the source, `q` quits.
+Keys in the language list: ↑/↓ move, Enter compares the selected language with the source, `x` prunes, `q` quits.
+
+When `browse` starts it evaluates what `prune` would remove and shows the result above the language list: the orphaned registry entries, the stale catalogue keys and the unconfigured locale files, or "nothing to remove". Nothing is changed by this check. Press `x` to review the same summary, then `y` to prune now or any other key to cancel. Pruning reloads the list. The evaluation is read-only, so it is safe to start `browse` at any time.
 
 Keys in the comparison: ←/→ change the left language, Tab and Shift+Tab change the right one, ↑/↓ move one message, PgUp/PgDn move ten, Home/End jump, Esc or Backspace return to the list, `p` toggles the details pane, `q` quits.
 

@@ -8,7 +8,21 @@ Keep this diary updated as you work. Add a dated entry for each new lesson, and 
 
 The comparison's bottom bar is one line, cut to the terminal width by `screenLine`. At 80 columns it already hides the end of the bar (`q quit`), so a hint added at the end is only visible from about 111 columns. Put a new hint earlier if it must show on narrow terminals, but that hides the hints before it. Wrapping the bar onto two lines would need `COMPARE_CHROME` to change as well.
 
-## 2026-12-05: Browse is the default CLI command
+## 2026-12-05: Start-up prune summary and `x` prune in browse
+
+`browse` runs the prune evaluation in parallel with the inspector read and shows the result above the language list. `x` opens a confirmation view, `y` runs the prune and reloads the data, and any other key cancels. The shared logic is `planPrune` in [prune.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/cli/prune.ts), which writes nothing. `prune()` applies the same plan, so the preview and the action always agree.
+
+**What to remember**
+
+- The notice line is cut to 80 columns by `renderScreen`. A trailing "Press x to prune." was clipped, so the hint lives in the footer instead. Keep new notice text short.
+- With `exactOptionalPropertyTypes`, `notice?: PruneNotice` does not accept `undefined` from `browse()`. Declare it as `notice: PruneNotice | undefined` in the data type.
+- A registry fixture must mark every ID still in use as `active`. Otherwise those IDs count as stale and the test expects the wrong summary.
+- `planPrune` loads the config only when a registry exists. With no config, the prune notice is "unavailable", so the start-up screen still opens.
+- Locale files listed by prune include the legacy `*.sources.json` sidecars, which `sync.ts` also deletes. Keep this behaviour so the two stay in step.
+
+**What still needs deciding**
+
+- `x` works in the language list only. It does not work in the comparison view, and the notice is not shown there either.
 
 `vite-i18n` with no command, or with options only (for example `--source-locale de`), runs `browse`. `help`, `--help` and `-h` still print usage, and unknown named commands still fail. The default is decided in `runCli` in [run.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/cli/run.ts), where an argument list that is empty or starts with `-` means the implicit command.
 

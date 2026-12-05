@@ -4,12 +4,15 @@ import type { Readable, Writable } from "node:stream";
 import {
   type BrowseKey,
   type BrowseState,
+  hasPruneWork,
   type Inspector,
   type Language,
   NO_INSPECTOR,
+  type PruneNotice,
   reduceKey,
   renderScreen,
   type ScreenSize,
+  unavailableNotice,
 } from "./browse-model.js";
 import { colorEnabled, createPaint } from "./browse-style.js";
 
@@ -41,10 +44,20 @@ function screenSize(output: TerminalOutput): ScreenSize {
   };
 }
 
+/** What the browser shows: the languages, the details inspector, and the prune notice. */
+export interface BrowserData {
+  languages: Language[];
+  inspector: Inspector;
+  notice: PruneNotice | undefined;
+}
+
 /**
  * Runs the interactive browser on the given streams and resolves when the user quits. Raw mode is enabled on a TTY
  * input and reset on exit. Each keypress redraws the screen, and so does a terminal resize. Colour follows
  * `colorEnabled` for the output and `env` (`process.env` by default). `inspector` supplies the details pane.
+ *
+ * When `prune` is given, x offers to prune the catalogue and y runs it. `prune` returns the data to show afterwards, so
+ * the browser reloads its languages and notice. If it throws, the notice says why and the data stays as it was.
  */
 export function runBrowser(
   languages: Language[],
@@ -54,19 +67,42 @@ export function runBrowser(
     output: TerminalOutput;
     env?: Record<string, string | undefined>;
     inspector?: Inspector;
+    notice?: PruneNotice;
+    prune?: () => Promise<BrowserData>;
   },
 ): Promise<void> {
   const { input, output } = io;
   const paint = createPaint(colorEnabled(output.isTTY, io.env ?? process.env));
-  const inspector = io.inspector ?? NO_INSPECTOR;
   return new Promise((resolve) => {
     let state: BrowseState = { view: "languages", selected: 0 };
+    let data: BrowserData = { languages, inspector: io.inspector ?? NO_INSPECTOR, notice: io.notice };
+    let busy = false;
     const draw = (): void => {
-      output.write(CLEAR + renderScreen(state, languages, sourceLocale, screenSize(output), paint, inspector));
+      output.write(
+        CLEAR +
+          renderScreen(state, data.languages, sourceLocale, screenSize(output), paint, data.inspector, data.notice),
+      );
+    };
+    const runPrune = async (selected: number, prune: () => Promise<BrowserData>): Promise<void> => {
+      busy = true;
+      try {
+        data = await prune();
+      } catch (error) {
+        data = { ...data, notice: unavailableNotice(error) };
+      }
+      busy = false;
+      const last = Math.max(0, data.languages.length - 1);
+      state = { view: "languages", selected: Math.min(selected, last) };
+      draw();
     };
     const onKeypress = (_sequence: string | undefined, key: BrowseKey | undefined): void => {
-      if (key === undefined) return;
-      const next = reduceKey(state, key, languages, sourceLocale);
+      if (key === undefined || busy) return;
+      if (state.view === "prune" && key.name === "y" && io.prune !== undefined) {
+        void runPrune(state.selected, io.prune);
+        return;
+      }
+      const canPrune = io.prune !== undefined && hasPruneWork(data.notice);
+      const next = reduceKey(state, key, data.languages, sourceLocale, canPrune);
       if (next === null) {
         finish();
         return;

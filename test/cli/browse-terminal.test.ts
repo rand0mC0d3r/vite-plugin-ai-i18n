@@ -2,8 +2,8 @@ import { PassThrough } from "node:stream";
 
 import { describe, expect, it, vi } from "vitest";
 
-import type { Language } from "../../src/cli/browse-model.js";
-import { runBrowser } from "../../src/cli/browse-terminal.js";
+import { type Language, NO_INSPECTOR, type PruneNotice } from "../../src/cli/browse-model.js";
+import { type BrowserData, runBrowser } from "../../src/cli/browse-terminal.js";
 
 const ENTER = "\x1b[?1049h\x1b[?25l";
 const LEAVE = "\x1b[?25h\x1b[?1049l";
@@ -91,7 +91,7 @@ describe("runBrowser", () => {
     const { input, output, written } = streams();
     const done = runBrowser(languages, "en", { input, output });
     await tick();
-    expect(written()).toContain("Enter compare · q quit");
+    expect(written()).toContain("Enter compare · x prune · q quit");
     await press(input, "q");
     await done;
 
@@ -121,5 +121,86 @@ describe("runBrowser", () => {
     expect(plain.written()).not.toMatch(/\[[\d;]*m/);
     await press(plain.input, "q");
     await plainDone;
+  });
+
+  describe("prune", () => {
+    const pending: PruneNotice = {
+      status: "ready",
+      summary: { orphanedEntries: 1, staleKeys: 0, unconfiguredFiles: 0 },
+    };
+    const quiet: BrowserData = {
+      languages,
+      inspector: NO_INSPECTOR,
+      notice: { status: "ready", summary: { orphanedEntries: 0, staleKeys: 0, unconfiguredFiles: 0 } },
+    };
+
+    it("asks before pruning: x opens the question, y prunes and redraws with the new notice", async () => {
+      const prune = vi.fn(() => Promise.resolve(quiet));
+      const { input, output, written } = streams({ tty: true, columns: 80, rows: 12 });
+      const done = runBrowser(languages, "en", { input, output, env: { NO_COLOR: "1" }, notice: pending, prune });
+      await tick();
+      expect(written()).toContain("Prune: 1 orphaned entry.");
+
+      await press(input, "x");
+      expect(written()).toContain("y prune now · any other key cancel");
+      expect(prune).not.toHaveBeenCalled();
+
+      await press(input, "y");
+      expect(prune).toHaveBeenCalledOnce();
+      expect(written()).toContain("Prune: nothing to remove.");
+      expect(written()).toContain("Enter compare · x prune · q quit");
+
+      await press(input, "q");
+      await done;
+    });
+
+    it("cancels the question on any key other than y", async () => {
+      const prune = vi.fn(() => Promise.resolve(quiet));
+      const { input, output, written } = streams({ tty: true, columns: 80, rows: 12 });
+      const done = runBrowser(languages, "en", { input, output, env: { NO_COLOR: "1" }, notice: pending, prune });
+      await tick();
+      await press(input, "x", "n");
+      expect(prune).not.toHaveBeenCalled();
+      expect(written().endsWith("Enter compare · x prune · q quit")).toBe(true);
+      await press(input, "q");
+      await done;
+    });
+
+    it("shows why the prune failed and keeps the languages", async () => {
+      const prune = vi.fn(() => Promise.reject(new Error("disk full")));
+      const { input, output, written } = streams({ tty: true, columns: 80, rows: 12 });
+      const done = runBrowser(languages, "en", { input, output, env: { NO_COLOR: "1" }, notice: pending, prune });
+      await tick();
+      await press(input, "x", "y");
+      expect(written()).toContain("Prune: unavailable (disk full)");
+      expect(written()).toContain("Translation files: 2 languages, source en");
+      await press(input, "q");
+      await done;
+    });
+
+    it("ignores keys while a prune is running", async () => {
+      let finish: ((data: BrowserData) => void) | undefined;
+      const prune = vi.fn(() => new Promise<BrowserData>((resolve) => (finish = resolve)));
+      const { input, output, written } = streams({ tty: true, columns: 80, rows: 12 });
+      const done = runBrowser(languages, "en", { input, output, env: { NO_COLOR: "1" }, notice: pending, prune });
+      await tick();
+      await press(input, "x", "y", "q");
+      expect(written().endsWith(LEAVE)).toBe(false);
+      finish?.(quiet);
+      await tick();
+      expect(written()).toContain("Prune: nothing to remove.");
+      await press(input, "q");
+      await done;
+    });
+
+    it("does not offer the prune question without a prune callback or without work to do", async () => {
+      const { input, output, written } = streams({ tty: true, columns: 80, rows: 12 });
+      const done = runBrowser(languages, "en", { input, output, env: { NO_COLOR: "1" }, notice: pending });
+      await tick();
+      await press(input, "x");
+      expect(written()).not.toContain("y prune now");
+      await press(input, "q");
+      await done;
+    });
   });
 });

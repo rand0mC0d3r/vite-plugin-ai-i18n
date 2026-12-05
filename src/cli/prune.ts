@@ -4,9 +4,16 @@ import path from "node:path";
 
 import { loadI18nConfig } from "../config-file.js";
 import { DEFAULT_ORPHAN_RETENTION_MINUTES, pruneOrphans } from "../identity/registry.js";
-import { loadRegistry, pruneLocaleFile, readLocaleFile, saveRegistry, writeLocaleFile } from "../io/store.js";
+import {
+  loadRegistry,
+  type LocaleFile,
+  pruneLocaleFile,
+  readLocaleFile,
+  saveRegistry,
+  writeLocaleFile,
+} from "../io/store.js";
 import { validateOptions } from "../options.js";
-import type { RegistryEntry } from "../types.js";
+import type { Registry, RegistryEntry } from "../types.js";
 import { type CatalogOptions, consoleWarning, listLocaleFiles, resolveCatalogLocation } from "./common.js";
 
 export interface PruneOptions extends CatalogOptions {
@@ -27,36 +34,54 @@ export interface PruneResult {
 }
 
 /**
- * Deletes every locale file whose locale is not in `configuredLocales`, so a language removed from the configuration
- * loses its catalogue. Returns the paths of the deleted files.
+ * What {@link prune} would do, computed without writing anything. `registry` is the loaded registry with the orphans
+ * removed, and is `undefined` when no registry exists yet.
  */
-async function removeUnconfiguredLocaleFiles(localesDir: string, configuredLocales: Set<string>): Promise<string[]> {
-  const removed: string[] = [];
-  for (const name of await listLocaleFiles(localesDir)) {
-    if (configuredLocales.has(path.basename(name, ".json"))) continue;
-    const file = path.join(localesDir, name);
-    await rm(file);
-    removed.push(file);
-  }
-  return removed;
+export interface PrunePlan {
+  registryFile: string;
+  registry: Registry | undefined;
+  removedEntries: RegistryEntry[];
+  /** Locale files whose locale is not in the configuration. They are deleted. */
+  unconfiguredFiles: string[];
+  /** Configured locale files with stale keys, already rewritten without them. */
+  catalogs: { file: string; pruned: LocaleFile; removed: string[] }[];
 }
 
-/** Drops keys for inactive registry ids from every locale file, in both `messages` and `sources`. */
-async function pruneLocaleFiles(
-  localesDir: string,
-  activeIds: Set<string>,
-  onWarning: (message: string) => void,
-): Promise<{ file: string; removed: string[] }[]> {
-  const outcomes = await Promise.all(
-    (await listLocaleFiles(localesDir)).map(async (name) => {
-      const file = path.join(localesDir, name);
-      const pruned = pruneLocaleFile(await readLocaleFile(file, onWarning), activeIds);
-      if (!pruned.removed.length) return undefined;
-      await writeLocaleFile(file, pruned.file);
-      return { file, removed: pruned.removed };
-    }),
+/**
+ * Works out what {@link prune} would remove, without changing any file. The configuration must load, or this throws.
+ *
+ * @throws If the configuration is missing or invalid, or the retention is not a number of minutes, 0 or more.
+ */
+export async function planPrune(options: PruneOptions = {}): Promise<PrunePlan> {
+  const { registryFile, localesDir, root } = resolveCatalogLocation(options);
+  const onWarning = options.onWarning ?? consoleWarning;
+  if (!existsSync(registryFile)) {
+    return { registryFile, registry: undefined, removedEntries: [], unconfiguredFiles: [], catalogs: [] };
+  }
+  const retentionMinutes = options.retentionMinutes ?? DEFAULT_ORPHAN_RETENTION_MINUTES;
+  if (!(retentionMinutes >= 0)) throw new Error("retentionMinutes must be a number of minutes, 0 or more");
+  const config = await loadI18nConfig(root, { command: "build", mode: "production" });
+  validateOptions(config);
+  const configuredLocales = new Set([config.sourceLocale ?? "en", ...config.locales]);
+  const registry = await loadRegistry(registryFile, onWarning);
+  const removedEntries = pruneOrphans(registry, retentionMinutes);
+  const activeIds = new Set(
+    Object.values(registry.entries)
+      .filter((entry) => entry.status === "active")
+      .map((entry) => entry.id),
   );
-  return outcomes.filter((outcome) => outcome !== undefined);
+  const unconfiguredFiles: string[] = [];
+  const catalogs: PrunePlan["catalogs"] = [];
+  for (const name of await listLocaleFiles(localesDir)) {
+    const file = path.join(localesDir, name);
+    if (!configuredLocales.has(path.basename(name, ".json"))) {
+      unconfiguredFiles.push(file);
+      continue;
+    }
+    const pruned = pruneLocaleFile(await readLocaleFile(file, onWarning), activeIds);
+    if (pruned.removed.length) catalogs.push({ file, pruned: pruned.file, removed: pruned.removed });
+  }
+  return { registryFile, registry, removedEntries, unconfiguredFiles, catalogs };
 }
 
 /**
@@ -67,25 +92,19 @@ async function pruneLocaleFiles(
  * @throws If the configuration is missing or invalid, or the retention is not a number of minutes, 0 or more.
  */
 export async function prune(options: PruneOptions = {}): Promise<PruneResult> {
-  const { registryFile, localesDir, root } = resolveCatalogLocation(options);
-  const onWarning = options.onWarning ?? consoleWarning;
-  if (!existsSync(registryFile)) {
+  const plan = await planPrune(options);
+  const { registry, registryFile } = plan;
+  if (registry === undefined) {
     return { registryFile, registryFound: false, removedEntries: [], removedLocaleFiles: [], catalogs: [] };
   }
-  const retentionMinutes = options.retentionMinutes ?? DEFAULT_ORPHAN_RETENTION_MINUTES;
-  if (!(retentionMinutes >= 0)) throw new Error("retentionMinutes must be a number of minutes, 0 or more");
-  const config = await loadI18nConfig(root, { command: "build", mode: "production" });
-  validateOptions(config);
-  const configuredLocales = new Set([config.sourceLocale ?? "en", ...config.locales]);
-  const registry = await loadRegistry(registryFile, onWarning);
-  const removedEntries = pruneOrphans(registry, retentionMinutes);
-  if (removedEntries.length) await saveRegistry(registryFile, registry);
-  const activeIds = new Set(
-    Object.values(registry.entries)
-      .filter((entry) => entry.status === "active")
-      .map((entry) => entry.id),
-  );
-  const removedLocaleFiles = await removeUnconfiguredLocaleFiles(localesDir, configuredLocales);
-  const catalogs = await pruneLocaleFiles(localesDir, activeIds, onWarning);
-  return { registryFile, registryFound: true, removedEntries, removedLocaleFiles, catalogs };
+  if (plan.removedEntries.length) await saveRegistry(registryFile, registry);
+  for (const file of plan.unconfiguredFiles) await rm(file);
+  for (const catalog of plan.catalogs) await writeLocaleFile(catalog.file, catalog.pruned);
+  return {
+    registryFile,
+    registryFound: true,
+    removedEntries: plan.removedEntries,
+    removedLocaleFiles: plan.unconfiguredFiles,
+    catalogs: plan.catalogs.map(({ file, removed }) => ({ file, removed })),
+  };
 }

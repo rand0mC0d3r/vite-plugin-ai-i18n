@@ -2,9 +2,10 @@ import path from "node:path";
 
 import { loadRegistry, readLocaleFile } from "../io/store.js";
 import { createInspector } from "./browse-inspect.js";
-import { type Language, withSourceText } from "./browse-model.js";
-import { runBrowser, type TerminalInput, type TerminalOutput } from "./browse-terminal.js";
+import { type Inspector, type Language, type PruneNotice, unavailableNotice, withSourceText } from "./browse-model.js";
+import { type BrowserData, runBrowser, type TerminalInput, type TerminalOutput } from "./browse-terminal.js";
 import { type CatalogOptions, consoleWarning, listLocaleFiles, resolveCatalogLocation } from "./common.js";
+import { planPrune, prune } from "./prune.js";
 
 export interface LanguageListing {
   localesDir: string;
@@ -45,8 +46,8 @@ export async function listLanguages(options: LanguageOptions = {}): Promise<Lang
 
 /**
  * Opens the interactive browser over the translation files. Move between the files and compare two of them side by
- * side. Needs an interactive terminal for both input and output. Use {@link listLanguages} to read the languages without
- * one.
+ * side. Before the list opens, it reports what `prune` would remove, and x in the list prunes after confirmation. Needs
+ * an interactive terminal for both input and output. Use {@link listLanguages} to read the languages without one.
  *
  * @throws If there is no interactive terminal, or the registry cannot be read.
  */
@@ -60,12 +61,50 @@ export async function browse(options: BrowseOptions = {}): Promise<BrowseResult>
       "browse needs an interactive terminal; use listLanguages(), or `vite-i18n browse --list`, to print the languages instead.",
     );
   }
-  const { registryFile, root } = resolveCatalogLocation(options);
-  const registry = await loadRegistry(registryFile, options.onWarning ?? consoleWarning);
+  const [inspector, notice] = await Promise.all([readInspector(options), evaluatePrune(options)]);
   await runBrowser(languages, options.sourceLocale ?? "en", {
     input,
     output,
-    inspector: createInspector(registry.entries, root),
+    inspector,
+    notice,
+    prune: async () => {
+      await prune(options);
+      return readBrowserData(options);
+    },
   });
   return { localesDir, opened: true };
+}
+
+/** Reads the registry that the details pane is drawn from. */
+async function readInspector(options: CatalogOptions): Promise<Inspector> {
+  const { registryFile, root } = resolveCatalogLocation(options);
+  const registry = await loadRegistry(registryFile, options.onWarning ?? consoleWarning);
+  return createInspector(registry.entries, root);
+}
+
+/** Works out what `prune` would remove. A failure, such as an invalid configuration, is returned as the notice. */
+async function evaluatePrune(options: CatalogOptions): Promise<PruneNotice> {
+  try {
+    const { removedEntries, unconfiguredFiles, catalogs } = await planPrune(options);
+    return {
+      status: "ready",
+      summary: {
+        orphanedEntries: removedEntries.length,
+        staleKeys: catalogs.reduce((total, catalog) => total + catalog.removed.length, 0),
+        unconfiguredFiles: unconfiguredFiles.length,
+      },
+    };
+  } catch (error) {
+    return unavailableNotice(error);
+  }
+}
+
+/** Reads everything the browser shows, after the catalogue has changed. */
+async function readBrowserData(options: BrowseOptions): Promise<BrowserData> {
+  const [{ languages }, inspector, notice] = await Promise.all([
+    listLanguages(options),
+    readInspector(options),
+    evaluatePrune(options),
+  ]);
+  return { languages, inspector, notice };
 }

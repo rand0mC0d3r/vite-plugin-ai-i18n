@@ -6,12 +6,15 @@ import {
   type BrowseState,
   comparisonRows,
   formatLanguageList,
+  hasPruneWork,
   type Inspector,
   type Language,
   messageTotal,
   NO_INSPECTOR,
+  type PruneNotice,
   reduceKey,
   renderScreen,
+  unavailableNotice,
   withSourceText,
 } from "../../src/cli/browse-model.js";
 import { createPaint, plainPaint } from "../../src/cli/browse-style.js";
@@ -131,6 +134,18 @@ describe("reduceKey", () => {
     expect(press(list(1), "x")).toEqual(list(1));
   });
 
+  it("asks to prune on x only when there is work to prune", () => {
+    expect(reduceKey(list(1), { name: "x" }, languages, "en", true)).toEqual({ view: "prune", selected: 1 });
+    expect(reduceKey(list(1), { name: "x" }, languages, "en", false)).toEqual(list(1));
+  });
+
+  it("returns to the list on any key but q, so the prune question is cancelled", () => {
+    const asking: BrowseState = { view: "prune", selected: 2 };
+    expect(reduceKey(asking, { name: "n" }, languages, "en", true)).toEqual(list(2));
+    expect(reduceKey(asking, { name: "escape" }, languages, "en", true)).toEqual(list(2));
+    expect(reduceKey(asking, { name: "q" }, languages, "en", true)).toBeNull();
+  });
+
   it("opens the comparison with the source language on the right", () => {
     expect(press(list(1), "return")).toEqual(compare(1, 0));
     expect(press(list(2), "enter")).toEqual(compare(2, 0));
@@ -199,6 +214,26 @@ describe("reduceKey", () => {
   });
 });
 
+describe("prune notices", () => {
+  const ready = (orphanedEntries: number, staleKeys: number, unconfiguredFiles: number): PruneNotice => ({
+    status: "ready",
+    summary: { orphanedEntries, staleKeys, unconfiguredFiles },
+  });
+
+  it("offers a prune only when the evaluation found something to remove", () => {
+    expect(hasPruneWork(undefined)).toBe(false);
+    expect(hasPruneWork({ status: "unavailable", message: "no config" })).toBe(false);
+    expect(hasPruneWork(ready(0, 0, 0))).toBe(false);
+    expect(hasPruneWork(ready(0, 1, 0))).toBe(true);
+    expect(hasPruneWork(ready(1, 0, 0))).toBe(true);
+  });
+
+  it("describes a failed evaluation by its message", () => {
+    expect(unavailableNotice(new Error("bad config"))).toEqual({ status: "unavailable", message: "bad config" });
+    expect(unavailableNotice("oops")).toEqual({ status: "unavailable", message: "oops" });
+  });
+});
+
 describe("renderScreen", () => {
   const size = { width: 80, height: 24 };
 
@@ -235,6 +270,28 @@ describe("renderScreen", () => {
     expect(text).toContain("Hallo");
     expect(text).toContain("(missing)");
     expect(lines.at(-2)).toBe("source: Hello");
+  });
+
+  it("shows the prune notice above the language list", () => {
+    const notice = (value: PruneNotice | undefined): string | undefined =>
+      renderScreen(list(0), languages, "en", size, plainPaint, NO_INSPECTOR, value).split("\n")[1];
+    expect(notice(undefined)).toBe("");
+    expect(notice({ status: "ready", summary: { orphanedEntries: 0, staleKeys: 0, unconfiguredFiles: 0 } })).toBe(
+      "Prune: nothing to remove.",
+    );
+    expect(notice({ status: "ready", summary: { orphanedEntries: 1, staleKeys: 2, unconfiguredFiles: 1 } })).toBe(
+      "Prune: 1 orphaned entry, 2 stale keys, 1 unconfigured locale file.",
+    );
+    expect(notice({ status: "ready", summary: { orphanedEntries: 2, staleKeys: 0, unconfiguredFiles: 0 } })).toBe(
+      "Prune: 2 orphaned entries.",
+    );
+    expect(notice({ status: "unavailable", message: "no config" })).toBe("Prune: unavailable (no config)");
+  });
+
+  it("asks for confirmation on the prune view, with the cursor kept on the language", () => {
+    const text = renderScreen({ view: "prune", selected: 1 }, languages, "en", size);
+    expect(text).toContain("› de");
+    expect(text.split("\n").at(-1)).toBe("y prune now · any other key cancel");
   });
 
   it("shows the source of the row under the cursor", () => {
