@@ -281,6 +281,26 @@ describe("renderScreen", () => {
     expect(lines.at(-1)).toContain("Enter compare");
   });
 
+  it("draws the status of the last translation run above the key hints", () => {
+    const lines = renderScreen(
+      list(0),
+      languages,
+      "en",
+      size,
+      plainPaint,
+      NO_INSPECTOR,
+      undefined,
+      undefined,
+      "Translated de.",
+    )
+      .split("\n")
+      .map((line) => line.trimEnd());
+    const index = lines.indexOf("Translated de.");
+    expect(index).toBeGreaterThan(-1);
+    expect(index).toBeLessThan(lines.length - 1);
+    expect(lines.at(-1)).toContain("t translate");
+  });
+
   it("scrolls the language list so the selected language stays visible", () => {
     const many = Array.from({ length: 30 }, (_, i) => language(`l${i}`));
     const lines = renderScreen(list(20), many, "en", { width: 80, height: 10 }).split("\n");

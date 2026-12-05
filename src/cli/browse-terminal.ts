@@ -45,13 +45,18 @@ function screenSize(output: TerminalOutput): ScreenSize {
   };
 }
 
-/** What the browser shows: the languages, the details inspector, the prune notice and the registry statistics. */
+/**
+ * What the browser shows: the languages, the details inspector, the prune notice, the registry statistics and a status
+ * line.
+ */
 export interface BrowserData {
   languages: Language[];
   inspector: Inspector;
   notice: PruneNotice | undefined;
   /** `undefined` when there is no registry yet. */
   report: StatsReport | undefined;
+  /** Outcome of the last translation run, shown in the status line until the next action. */
+  status?: string;
 }
 
 /**
@@ -59,8 +64,9 @@ export interface BrowserData {
  * input and reset on exit. Each keypress redraws the screen, and so does a terminal resize. Colour follows
  * `colorEnabled` for the output and `env` (`process.env` by default). `inspector` supplies the details pane.
  *
- * When `prune` is given, x offers to prune the catalogue and y runs it. `prune` returns the data to show afterwards, so
- * the browser reloads its languages and notice. If it throws, the notice says why and the data stays as it was.
+ * When `prune` is given, x offers to prune the catalogue and y runs it. When `translate` is given, t translates every
+ * missing message. Each returns the data to show afterwards, so the browser reloads its languages and notice. If one
+ * throws, the notice or status line says why and the data stays as it was.
  */
 export function runBrowser(
   languages: Language[],
@@ -73,6 +79,7 @@ export function runBrowser(
     notice?: PruneNotice;
     report?: StatsReport | undefined;
     prune?: () => Promise<BrowserData>;
+    translate?: () => Promise<BrowserData>;
   },
 ): Promise<void> {
   const { input, output } = io;
@@ -98,6 +105,7 @@ export function runBrowser(
             data.inspector,
             data.notice,
             data.report,
+            data.status,
           ),
       );
     };
@@ -113,10 +121,28 @@ export function runBrowser(
       state = { view: "languages", selected: Math.min(selected, last) };
       draw();
     };
+    const runTranslate = async (selected: number, translate: () => Promise<BrowserData>): Promise<void> => {
+      busy = true;
+      data = { ...data, status: "Translating every locale..." };
+      draw();
+      try {
+        data = await translate();
+      } catch (error) {
+        data = { ...data, status: `Translation failed: ${error instanceof Error ? error.message : String(error)}` };
+      }
+      busy = false;
+      const last = Math.max(0, data.languages.length - 1);
+      state = { view: "languages", selected: Math.min(selected, last) };
+      draw();
+    };
     const onKeypress = (_sequence: string | undefined, key: BrowseKey | undefined): void => {
       if (key === undefined || busy) return;
       if (state.view === "prune" && key.name === "y" && io.prune !== undefined) {
         void runPrune(state.selected, io.prune);
+        return;
+      }
+      if (state.view === "languages" && key.name === "t" && io.translate !== undefined) {
+        void runTranslate(state.selected, io.translate);
         return;
       }
       const canPrune = io.prune !== undefined && hasPruneWork(data.notice);

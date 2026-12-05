@@ -91,7 +91,7 @@ describe("runBrowser", () => {
     const { input, output, written } = streams();
     const done = runBrowser(languages, "en", { input, output });
     await tick();
-    expect(written()).toContain("Enter compare · x prune · q quit");
+    expect(written()).toContain("Enter compare · x prune · t translate · q quit");
     await press(input, "q");
     await done;
 
@@ -149,7 +149,7 @@ describe("runBrowser", () => {
       await press(input, "y");
       expect(prune).toHaveBeenCalledOnce();
       expect(written()).toContain("Prune: nothing to remove.");
-      expect(written()).toContain("Enter compare · x prune · q quit");
+      expect(written()).toContain("Enter compare · x prune · t translate · q quit");
 
       await press(input, "q");
       await done;
@@ -162,7 +162,7 @@ describe("runBrowser", () => {
       await tick();
       await press(input, "x", "n");
       expect(prune).not.toHaveBeenCalled();
-      expect(written().endsWith("Enter compare · x prune · q quit")).toBe(true);
+      expect(written().endsWith("Enter compare · x prune · t translate · q quit")).toBe(true);
       await press(input, "q");
       await done;
     });
@@ -200,6 +200,74 @@ describe("runBrowser", () => {
       await tick();
       await press(input, "x");
       expect(written()).not.toContain("y prune now");
+      await press(input, "q");
+      await done;
+    });
+  });
+
+  describe("translate", () => {
+    it("runs the translation on t, shows progress, then the result and the reloaded languages", async () => {
+      let finish: ((data: BrowserData) => void) | undefined;
+      const translate = vi.fn(() => new Promise<BrowserData>((resolve) => (finish = resolve)));
+      const { input, output, written } = streams({ tty: true, columns: 80, rows: 12 });
+      const done = runBrowser(languages, "en", { input, output, env: { NO_COLOR: "1" }, translate });
+      await tick();
+      await press(input, "t");
+      expect(translate).toHaveBeenCalledOnce();
+      expect(written()).toContain("Translating every locale...");
+
+      await press(input, "q");
+      expect(written().endsWith(LEAVE)).toBe(false);
+
+      finish?.({
+        languages,
+        inspector: NO_INSPECTOR,
+        notice: { status: "ready", summary: { orphanedEntries: 0, staleKeys: 0, unconfiguredFiles: 0 } },
+        report: undefined,
+        status: "Translated de.",
+      });
+      await tick();
+      expect(written()).toContain("Translated de.");
+      expect(written().slice(written().lastIndexOf(CLEAR))).not.toContain("Translating every locale...");
+
+      await press(input, "q");
+      await done;
+    });
+
+    it("shows the failure in the status line and keeps the browser open", async () => {
+      const translate = vi.fn(() => Promise.reject(new Error("provider offline")));
+      const { input, output, written } = streams({ tty: true, columns: 80, rows: 12 });
+      const done = runBrowser(languages, "en", { input, output, env: { NO_COLOR: "1" }, translate });
+      await tick();
+      await press(input, "t");
+      expect(written()).toContain("Translation failed: provider offline");
+      expect(written()).toContain("Translation files: 2 languages, source en");
+      await press(input, "q");
+      await done;
+    });
+
+    it("ignores t when no translate callback is given, and ignores it on the comparison view", async () => {
+      const translate = vi.fn(() =>
+        Promise.resolve({ languages, inspector: NO_INSPECTOR, notice: undefined, report: undefined }),
+      );
+      const plain = streams({ tty: true, columns: 80, rows: 12 });
+      const plainDone = runBrowser(languages, "en", {
+        input: plain.input,
+        output: plain.output,
+        env: { NO_COLOR: "1" },
+      });
+      await tick();
+      await press(plain.input, "t");
+      expect(plain.written()).not.toContain("Translating");
+      await press(plain.input, "q");
+      await plainDone;
+
+      const { input, output, written } = streams({ tty: true, columns: 80, rows: 12 });
+      const done = runBrowser(languages, "en", { input, output, env: { NO_COLOR: "1" }, translate });
+      await tick();
+      await press(input, "\r", "t");
+      expect(translate).not.toHaveBeenCalled();
+      expect(written()).not.toContain("Translating");
       await press(input, "q");
       await done;
     });

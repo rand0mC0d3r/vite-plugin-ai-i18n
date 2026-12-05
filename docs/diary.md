@@ -62,3 +62,19 @@ The `stats` subcommand is gone. Its figures are now in the language list: when a
 - `formatLanguageList` drops empty header lines, so a registry without components has no double blank line.
 - `--json` is only valid with `--list`. Without `--list` it is ignored, so pass both to get JSON.
 - A registry can be missing while the catalogue exists. Then `stats` reports `registryFound: false`, and `--list --json` prints the "nothing to report" message rather than JSON.
+
+## 2026-12-05: On-demand translate from the language list
+
+`translate()` in [translate.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/cli/translate.ts) translates every missing or stale message in every locale, through the same `Syncer.runSync` path a build uses. The browser runs it when `t` is pressed in the language list. It returns the locales whose catalogue text changed and the warnings the build would log. Nothing is printed, so it does not disturb the terminal view.
+
+**What to remember**
+
+- `runSync`'s return value compares against in-memory state. A fresh `Syncer` has none, so every locale looks changed. `translate()` therefore compares the catalogue files on disk before and after. Use the same approach anywhere a new `Syncer` is created for a one-off run.
+- The warning reporter collects `warn` and `error` and drops `info`. A failed batch is a warning, from `PartialTranslationError` or a catch in [translate.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/core/translate.ts). A failed locale throws after the other locales are written.
+- A corrupt catalogue is moved aside by `readJsonFile` in [files.ts](/home/bogdan/git/vite-plugin-ai-i18n/src/io/files.ts) with `pluginMessage`, which logs to the console. It is not a `Reporter` warning, so it does not appear in `warnings`.
+- `browse` ignores every key while a translation runs, including `q` and Ctrl+C. The run cannot be cancelled.
+- Info-level messages are dropped, so the status can say "up to date" while messages remain untranslated when no provider is configured.
+
+**What still needs attention**
+
+- Add cancellation if long runs become a problem. Right now the only way out is to wait or kill the process.

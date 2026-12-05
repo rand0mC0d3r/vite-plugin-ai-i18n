@@ -7,6 +7,7 @@ import { type BrowserData, runBrowser, type TerminalInput, type TerminalOutput }
 import { type CatalogOptions, consoleWarning, listLocaleFiles, resolveCatalogLocation } from "./common.js";
 import { planPrune, prune } from "./prune.js";
 import { stats } from "./stats.js";
+import { translate } from "./translate.js";
 
 export interface LanguageListing {
   localesDir: string;
@@ -47,8 +48,9 @@ export async function listLanguages(options: LanguageOptions = {}): Promise<Lang
 
 /**
  * Opens the interactive browser over the translation files. Move between the files and compare two of them side by
- * side. Before the list opens, it reports what `prune` would remove, and x in the list prunes after confirmation. Needs
- * an interactive terminal for both input and output. Use {@link listLanguages} to read the languages without one.
+ * side. Before the list opens, it reports what `prune` would remove, and x in the list prunes after confirmation. t
+ * runs {@link translate} on every missing message. Needs an interactive terminal for both input and output. Use
+ * {@link listLanguages} to read the languages without one.
  *
  * @throws If there is no interactive terminal, or the registry cannot be read.
  */
@@ -77,8 +79,22 @@ export async function browse(options: BrowseOptions = {}): Promise<BrowseResult>
       await prune(options);
       return readBrowserData(options);
     },
+    translate: async () => {
+      const status = await translate(options).then(
+        ({ changedLocales, warnings }) => translationStatus(changedLocales, warnings),
+        (error: unknown) => `Translation failed: ${error instanceof Error ? error.message : String(error)}`,
+      );
+      return { ...(await readBrowserData(options)), status };
+    },
   });
   return { localesDir, opened: true };
+}
+
+/** Describes a finished translation run in one line: what changed, and the first warning if there was one. */
+function translationStatus(changedLocales: string[], warnings: string[]): string {
+  const outcome =
+    changedLocales.length > 0 ? `Translated ${changedLocales.join(", ")}.` : "Translations are up to date.";
+  return warnings.length > 0 ? `${outcome} ${warnings[0]}` : outcome;
 }
 
 /** Reads the registry that the details pane is drawn from. */

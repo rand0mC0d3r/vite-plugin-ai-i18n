@@ -30,6 +30,8 @@ export interface Reporter {
   error: (message: string) => void;
 }
 type BuildResult = Awaited<ReturnType<typeof buildCatalogs>>;
+/** The parts of Vite's resolved config that a sync reads. */
+type SyncConfig = Pick<ResolvedConfig, "root" | "command">;
 
 export const reporterFor = (logger: Logger): Reporter => ({
   info: (m) => logger.info(m),
@@ -60,7 +62,7 @@ export class Syncer {
   private readonly include: string[];
   private readonly exclude: string[];
   private activeReport: Reporter | undefined;
-  private config!: ResolvedConfig;
+  private config!: SyncConfig;
   private queue: Promise<void> = Promise.resolve();
 
   constructor(private readonly options: AutoI18nOptions) {
@@ -76,8 +78,8 @@ export class Syncer {
     this.provider = resolveProvider(options.provider, (message) => this.activeReport?.warn(message));
   }
 
-  /** Called once Vite has resolved the config, before any sync runs. */
-  attach(config: ResolvedConfig): void {
+  /** Called once Vite has resolved the config, before any sync runs. The CLI passes only the root and the command. */
+  attach(config: SyncConfig): void {
     this.config = config;
   }
 

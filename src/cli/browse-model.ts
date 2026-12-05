@@ -83,10 +83,10 @@ export interface ScreenSize {
 /** Rows moved by PageUp and PageDown. */
 const PAGE_SIZE = 10;
 /**
- * Lines drawn around the language list: a header, the prune notice, the registry totals, the components, two blank
- * lines and the key hints.
+ * Lines drawn around the language list: a header, the prune notice, the registry totals, the components, the status
+ * line, two blank lines and the key hints.
  */
-const LANGUAGE_CHROME = 7;
+const LANGUAGE_CHROME = 8;
 /** Lines drawn around the comparison rows: column headings, two rules, the source line and the key hints. */
 const COMPARE_CHROME = 5;
 /** Width of the cursor marker that starts each row. */
@@ -295,10 +295,10 @@ export function formatLanguageList(
 
 /**
  * Applies one keypress and returns the next screen, or `null` when the user quits. In the language list, Enter opens
- * the comparison with the source language on the right, or the next language when the selected one is the source, and x
- * asks to prune when `canPrune` is set. The prune question is answered by the browser itself: y runs the prune, and any
- * other key cancels. In the comparison, ←/→ change the left language, Tab and Shift+Tab change the right one, p shows
- * or hides the details pane, and Escape or Backspace go back to the list.
+ * the comparison with the source language on the right, or the next language when the selected one is the source, x
+ * asks to prune when `canPrune` is set, and t translates every locale. The prune question is answered by the browser
+ * itself: y runs the prune, and any other key cancels. In the comparison, ←/→ change the left language, Tab and
+ * Shift+Tab change the right one, p shows or hides the details pane, and Escape or Backspace go back to the list.
  */
 export function reduceKey(
   state: BrowseState,
@@ -403,9 +403,10 @@ export function renderScreen(
   inspector: Inspector = NO_INSPECTOR,
   notice?: PruneNotice,
   report?: StatsReport,
+  status?: string,
 ): string {
   if (state.view === "compare") return renderComparison(state, languages, size, paint, inspector);
-  return renderLanguages(state, languages, sourceLocale, size, paint, notice, report);
+  return renderLanguages(state, languages, sourceLocale, size, paint, notice, report, status);
 }
 
 /** The prune notice's line: what `prune` would remove, or why it could not be worked out. */
@@ -431,6 +432,7 @@ function renderLanguages(
   paint: Paint,
   notice: PruneNotice | undefined,
   report: StatsReport | undefined,
+  status: string | undefined,
 ): string {
   const { selected } = state;
   const lines = languageSegments(languages, sourceLocale, report);
@@ -448,6 +450,7 @@ function renderLanguages(
           ["↑/↓", " move"],
           ["Enter", " compare"],
           ["x", " prune"],
+          ["t", " translate"],
           ["q", " quit"],
         ]);
   return [
@@ -463,6 +466,7 @@ function renderLanguages(
     screenLine(pruneLine(notice), size.width, paint),
     screenLine(registrySegments(report), size.width, paint),
     screenLine(componentSegments(report), size.width, paint),
+    screenLine(status === undefined ? [] : [{ text: status }], size.width, paint),
     "",
     ...body,
     "",

@@ -11,4 +11,5 @@ export { type CatalogLocation, type CatalogOptions, DEFAULT_CATALOG_DIRECTORY } 
 export { type PruneOptions, type PruneResult, prune } from "./prune.js";
 export { type StatsOptions, type StatsResult, stats } from "./stats.js";
 export type { StatsReport } from "../core/stats.js";
+export { type TranslateOptions, type TranslateResult, translate } from "./translate.js";
 export { runCli } from "./run.js";

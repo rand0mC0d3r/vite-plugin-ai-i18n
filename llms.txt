@@ -171,7 +171,7 @@ const myProvider: TranslationProvider = {
 
 ## Maintenance CLIs
 
-Run after installing, from the project root. The `vite-i18n` bin has two subcommands, and `browse` runs when no command is given (`npx vite-i18n` opens the interactive browser). The same functions are available from code via `import { prune, stats, listLanguages } from "vite-plugin-ai-auto-i18n/cli"`, which return data and do not touch `process.argv`:
+Run after installing, from the project root. The `vite-i18n` bin has two subcommands, and `browse` runs when no command is given (`npx vite-i18n` opens the interactive browser). The same functions are available from code via `import { prune, stats, listLanguages, translate } from "vite-plugin-ai-auto-i18n/cli"`, which return data and do not touch `process.argv`:
 
 ```sh
 npx vite-i18n prune --directory .vite-plugin-ai-auto-i18n --retention-minutes 0
@@ -181,7 +181,8 @@ npx vite-i18n browse --directory .vite-plugin-ai-auto-i18n --list --json   # sta
 
 - `browse --list` shows the registry totals and, per locale, translated, coverage, missing, outdated (source changed since translation), and orphaned keys. `--json` prints the same report, including the missing, outdated and orphaned IDs per locale.
 - `prune` removes orphaned registry entries and matching catalogue keys without a build.
-- `browse` opens an interactive terminal view that moves between locale files and compares two side by side. On start it shows what `prune` would remove, and `x` in the language list prunes after a `y` confirmation. Use `--list` in scripts.
+- `browse` opens an interactive terminal view that moves between locale files and compares two side by side. On start it shows what `prune` would remove, and `x` in the language list prunes after a `y` confirmation. `t` in the language list translates every missing or stale message in every locale, as a build does, and keys are ignored until it finishes. Use `--list` in scripts.
+- `translate` (exported from `vite-plugin-ai-auto-i18n/cli`) runs the same translation on demand and returns `{ changedLocales, warnings }`.
 
 ## Known limitations
 

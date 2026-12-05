@@ -921,14 +921,15 @@ The package ships one bin, `vite-i18n`, with two subcommands: `prune` and `brows
 The same functions are exported from `vite-plugin-ai-auto-i18n/cli` for scripts and tooling. They take the options as an object, return data, and never read `process.argv`, set `process.exitCode`, or print on their own:
 
 ```ts
-import { listLanguages, prune, stats } from "vite-plugin-ai-auto-i18n/cli";
+import { listLanguages, prune, stats, translate } from "vite-plugin-ai-auto-i18n/cli";
 
 const result = await prune({ root: process.cwd(), retentionMinutes: 0 });
 const { report } = await stats({ root: process.cwd() });
 const { languages } = await listLanguages({ root: process.cwd() });
+const { changedLocales, warnings } = await translate({ root: process.cwd() });
 ```
 
-`prune` returns the removed entries, the catalogue keys removed per file and the removed locale files. `stats` returns the `StatsReport` (or `undefined` when there is no registry), the same figures that `browse` shows in its language list. `browse` needs an interactive terminal, so use `listLanguages` or `stats` for scripts.
+`prune` returns the removed entries, the catalogue keys removed per file and the removed locale files. `stats` returns the `StatsReport` (or `undefined` when there is no registry), the same figures that `browse` shows in its language list. `translate` translates every missing or stale message in every locale, the same way a build does, and returns the locales whose text changed and any warnings. A locale whose provider call fails rejects after the locales that finished are written. `browse` needs an interactive terminal, so use `listLanguages`, `stats` or `translate` for scripts.
 
 ### Prune CLI
 
@@ -975,7 +976,7 @@ bun run browse -- --directory .vite-plugin-ai-auto-i18n --list --json   # stats 
 
 The language list shows, when a `registry.json` exists, the registry totals (entries, active and orphaned, and average coverage across locales) and the active entries per component. Each translated language then shows its coverage of the active entries, with its missing, outdated and orphaned counts. Without a registry the list shows only the translated counts. `--json` without `--list` is ignored.
 
-Keys in the language list: ↑/↓ move, Enter compares the selected language with the source, `x` prunes, `q` quits.
+Keys in the language list: ↑/↓ move, Enter compares the selected language with the source, `x` prunes, `t` translates every locale, `q` quits. `t` translates the missing and stale messages in every locale, as a build does, then shows the changed locales and the first warning in a status line. The run cannot be cancelled, and keys are ignored until it finishes.
 
 When `browse` starts it evaluates what `prune` would remove and shows the result above the language list: the orphaned registry entries, the stale catalogue keys and the unconfigured locale files, or "nothing to remove". Nothing is changed by this check. Press `x` to review the same summary, then `y` to prune now or any other key to cancel. Pruning reloads the list. The evaluation is read-only, so it is safe to start `browse` at any time.
 

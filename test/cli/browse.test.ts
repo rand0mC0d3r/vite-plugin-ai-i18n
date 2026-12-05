@@ -171,4 +171,37 @@ describe("browse", () => {
     expect(notice?.status).toBe("unavailable");
     expect(notice?.status === "unavailable" && notice.message.length > 0).toBe(true);
   });
+
+  it("translates on demand and reports the changed locales and warnings in the status", async () => {
+    await writeFile(
+      path.join(root, "vite-i18n.config.js"),
+      `const partial = Object.assign(new Error("rate limited"), { name: "PartialTranslationError", partial: {}, failed: 1 });\n` +
+        `export default { locales: ["en", "de"], sourceLocale: "en", provider: { translate: async () => { throw partial; } } };\n`,
+    );
+    await mkdir(path.join(root, "src"), { recursive: true });
+    await writeFile(
+      path.join(root, "src", "App.tsx"),
+      `import { t } from "virtual:vite-plugin-ai-auto-i18n";\nexport const App = () => t("Save");\n`,
+    );
+    await browse({ root, input: stream(true), output: stream(true) });
+
+    const data = await browser.run.mock.calls[0]?.[2]?.translate?.();
+    expect(data?.status).toMatch(/^Translated de\. .*no translation/);
+    expect(data?.languages.map(({ locale }) => locale)).toEqual(["de", "en"]);
+  });
+
+  it("reports an up-to-date run, then a run whose configuration is invalid, in the status", async () => {
+    await writeFile(
+      path.join(root, "vite-i18n.config.js"),
+      `export default { locales: ["en", "de"], sourceLocale: "en" };\n`,
+    );
+    await browse({ root, input: stream(true), output: stream(true) });
+    const translate = browser.run.mock.calls[0]?.[2]?.translate;
+
+    await translate?.();
+    expect((await translate?.())?.status).toBe("Translations are up to date.");
+
+    await writeFile(path.join(root, "vite-i18n.config.js"), `export default { locales: "de" };\n`);
+    expect((await translate?.())?.status).toMatch(/^Translation failed: /);
+  });
 });
